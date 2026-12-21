@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">SonicForge <span class="badge">PRO</span></h1>
+          <h1 class="brand-title">SonicForge <span class="badge">PRO 2.0</span></h1>
           <span class="brand-sub">Bragança • Por Flávio Lopes</span>
         </div>
       </div>
@@ -335,6 +335,14 @@
         </div>
       </div>
 
+      <!-- Mobile Quick Section Switcher (visible <= 960px) -->
+      <div class="pl-mobile-nav" id="plMobileNav" role="tablist" aria-label="Navegação Mobile">
+        <button class="pl-mob-tab active" type="button" data-mob-tab="both">⚡ Player + Lista</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="deck">▶ Tocando</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="mixer">🎛️ Mesa &amp; B</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="list">🎵 Lista</button>
+      </div>
+
       <div class="player-layout" id="playerLayout">
         <!-- Left Deck (Simple Mode): Now Playing & Controls -->
         <section class="player-deck" id="plSimpleDeck">
@@ -384,6 +392,7 @@
             </button>
           </div>
 
+          <button class="tool-btn pl-mobile-fx-toggle" id="plMobileFxToggle" type="button" aria-expanded="false">⚙ EQ, Velocidade &amp; Efeitos ▾</button>
           <div class="deck-extras">
             <div class="extra-row">
               <button class="icon-btn-sm" id="plBtnMute" title="Mudo">🔊</button>

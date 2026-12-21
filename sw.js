@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonicforge-pro-v2';
+const CACHE_NAME = 'sonicforge-pro-v2.0';
 const ASSETS = [
   './',
   './index.html',

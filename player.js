@@ -1483,6 +1483,18 @@ window.MusicPlayer = (function () {
     }
   }
 
+  let mobileTab = 'both'; // 'both' | 'deck' | 'mixer' | 'list'
+
+  function setMobileTab(tab) {
+    mobileTab = tab;
+    const layout = $('playerLayout');
+    if (layout) layout.setAttribute('data-mob-tab', mobileTab);
+    $('plMobileNav')?.querySelectorAll('[data-mob-tab]').forEach(btn => {
+      const active = btn.getAttribute('data-mob-tab') === mobileTab;
+      btn.classList.toggle('active', active);
+    });
+  }
+
   function setPlayerMode(mode) {
     playerMode = ['simple', 'mixer', 'pro'].includes(mode) ? mode : 'simple';
     const isSimple = playerMode === 'simple';
@@ -1497,6 +1509,20 @@ window.MusicPlayer = (function () {
     if ($('plModeSimpleBtn')) $('plModeSimpleBtn').classList.toggle('active', isSimple);
     if ($('plModeMixerBtn')) $('plModeMixerBtn').classList.toggle('active', isMixer);
     if ($('plModeProBtn')) $('plModeProBtn').classList.toggle('active', isPro);
+
+    // Update mobile quick tabs visibility & default tab per mode
+    const nav = $('plMobileNav');
+    if (nav) {
+      nav.classList.toggle('hidden', isPro);
+      const bothBtn = nav.querySelector('[data-mob-tab="both"]');
+      const mixBtn = nav.querySelector('[data-mob-tab="mixer"]');
+      if (bothBtn) bothBtn.classList.toggle('hidden', !isSimple);
+      if (mixBtn) mixBtn.classList.toggle('hidden', !isMixer);
+      if (isSimple && mobileTab === 'mixer') setMobileTab('both');
+      else if (isMixer && mobileTab === 'both') setMobileTab('mixer');
+      else setMobileTab(mobileTab);
+    }
+
     try { localStorage.setItem('sonicforge_pl_mode_v1', playerMode); } catch (_) {}
     applyMixerState();
   }
@@ -1595,6 +1621,19 @@ window.MusicPlayer = (function () {
     $('plModeSimpleBtn')?.addEventListener('click', () => setPlayerMode('simple'));
     $('plModeMixerBtn')?.addEventListener('click', () => setPlayerMode('mixer'));
     $('plModeProBtn')?.addEventListener('click', () => setPlayerMode('pro'));
+
+    $('plMobileNav')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mob-tab]');
+      if (btn) setMobileTab(btn.getAttribute('data-mob-tab'));
+    });
+
+    $('plMobileFxToggle')?.addEventListener('click', (e) => {
+      const deck = $('plSimpleDeck');
+      if (!deck) return;
+      const open = deck.classList.toggle('mobile-fx-open');
+      e.currentTarget.setAttribute('aria-expanded', String(open));
+      e.currentTarget.textContent = open ? '⚙ Ocultar EQ & Efeitos ▴' : '⚙ EQ, Velocidade & Efeitos ▾';
+    });
 
     $('plShortcutsToggle')?.addEventListener('click', () => {
       shortcutsEnabled = !shortcutsEnabled;
