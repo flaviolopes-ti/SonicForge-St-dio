@@ -1,0 +1,17 @@
+{
+  "name": "SonicForge PRO — Bragança",
+  "short_name": "SonicForge",
+  "description": "Player, Editor e Conversor de Áudio Profissional Offline — Por Flávio Lopes (Bragança)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1017",
+  "theme_color": "#0d1017",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
