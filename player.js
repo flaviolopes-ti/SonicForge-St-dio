@@ -1015,9 +1015,19 @@ window.MusicPlayer = (function () {
                   }
                 } catch (_) {}
                 if (savedSession.wasPlaying) {
-                  audioEl.play().catch(() => {
-                    notify('Clique em Play para retomar a reprodução.');
-                  });
+                  const tryResume = () => {
+                    audioEl.play().catch(() => {
+                      notify('Toque ou clique em qualquer lugar para retomar a música.');
+                      const resumeOnce = () => {
+                        audioEl.play().catch(() => {});
+                        document.removeEventListener('pointerdown', resumeOnce);
+                        document.removeEventListener('keydown', resumeOnce);
+                      };
+                      document.addEventListener('pointerdown', resumeOnce, { once: true });
+                      document.addEventListener('keydown', resumeOnce, { once: true });
+                    });
+                  };
+                  tryResume();
                 }
               };
               if (audioEl.readyState >= 1) applySeek();
@@ -1041,12 +1051,24 @@ window.MusicPlayer = (function () {
     if (lbl && text) lbl.textContent = text;
   }
 
-  function savePlaybackSession() {
+  let lastKnownPlaying = false;
+  let lastKnownTime = 0;
+
+  function savePlaybackSession(forceKeepPlaying = false) {
     try {
+      const curTime = (audioEl && isFinite(audioEl.currentTime) && audioEl.currentTime > 0)
+        ? audioEl.currentTime
+        : lastKnownTime;
+      if (audioEl && isFinite(audioEl.currentTime) && audioEl.currentTime > 0) {
+        lastKnownTime = audioEl.currentTime;
+      }
+      const isPlayingNow = audioEl ? (!audioEl.paused && !audioEl.ended) : false;
+      const wasPlaying = forceKeepPlaying ? lastKnownPlaying : isPlayingNow;
+      if (!forceKeepPlaying) lastKnownPlaying = isPlayingNow;
       const state = {
         currentTrackId,
-        currentTime: audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0,
-        wasPlaying: !!(audioEl && !audioEl.paused && !audioEl.ended),
+        currentTime: curTime,
+        wasPlaying,
         playerMode,
         updatedAt: Date.now()
       };
@@ -1569,10 +1591,10 @@ window.MusicPlayer = (function () {
     renderPlaylistTable();
     updateDeckButtons();
     startVisualizer();
-    // Save playback progress regularly & right before page reload / close
-    setInterval(savePlaybackSession, 1200);
-    window.addEventListener('beforeunload', savePlaybackSession);
-    window.addEventListener('pagehide', savePlaybackSession);
+    // Save playback progress regularly & preserve playing state right before reload
+    setInterval(() => savePlaybackSession(false), 800);
+    window.addEventListener('beforeunload', () => savePlaybackSession(true));
+    window.addEventListener('pagehide', () => savePlaybackSession(true));
     restoreLibraryFromIDB();
   }
 

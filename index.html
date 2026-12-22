@@ -56,49 +56,8 @@
         </button>
       </nav>
 
-      <!-- Transport Controls -->
-      <div class="transport-bar" id="transportBar">
-        <button class="icon-btn" id="btnSkipStart" title="Ir para o início (Home)" disabled>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-        </button>
-        <button class="icon-btn play-btn" id="btnPlayPause" title="Reproduzir / Pausar (Espaço)" disabled>
-          <svg id="iconPlay" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="iconPause" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-        </button>
-        <button class="icon-btn" id="btnStop" title="Parar" disabled>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-        </button>
-        <button class="icon-btn" id="btnLoop" title="Repetir Seleção / Áudio (L)" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg>
-        </button>
-        <button class="icon-btn rec-btn" id="btnRecord" title="Gravar do Microfone">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
-        </button>
-      </div>
-
-      <!-- Timecode LCD -->
-      <div class="lcd-display" aria-label="Informações de tempo e áudio">
-        <div class="lcd-time" id="lcdTime">00:00.000</div>
-        <div class="lcd-meta" id="lcdMeta">Sem arquivo carregado</div>
-      </div>
-
       <!-- Global Actions -->
       <div class="header-actions">
-        <button class="icon-btn" id="btnUndo" title="Desfazer (Ctrl+Z)" disabled>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></svg>
-        </button>
-        <button class="icon-btn" id="btnRedo" title="Refazer (Ctrl+Y)" disabled>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>
-        </button>
-        <label class="btn btn-secondary file-label" for="fileInputMain">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-          Abrir Áudio
-        </label>
-        <input type="file" id="fileInputMain" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-        <button class="btn btn-primary" id="btnOpenExport" disabled>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          Exportar / Converter
-        </button>
         <div class="v3-header-tools">
           <div class="theme-select-wrap" title="Escolher tema visual (inspirado nos sprints)">
             <select id="themeSelect" class="theme-select" aria-label="Tema Visual">
@@ -122,6 +81,51 @@
     <!-- Main Editor View -->
     <main class="workspace hidden" id="editorView">
       <section class="editor-main">
+        <!-- Editor Transport, LCD & File Bar (inside Editor View) -->
+        <div class="editor-transport-bar" aria-label="Controles do Editor de Áudio">
+          <div class="transport-bar" id="transportBar">
+            <button class="icon-btn" id="btnSkipStart" title="Ir para o início (Home)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button class="icon-btn play-btn" id="btnPlayPause" title="Reproduzir / Pausar (Espaço)" disabled>
+              <svg id="iconPlay" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnStop" title="Parar" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnLoop" title="Repetir Seleção / Áudio (L)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg>
+            </button>
+            <button class="icon-btn rec-btn" id="btnRecord" title="Gravar do Microfone">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+            </button>
+          </div>
+
+          <div class="lcd-display" aria-label="Informações de tempo e áudio">
+            <div class="lcd-time" id="lcdTime">00:00.000</div>
+            <div class="lcd-meta" id="lcdMeta">Sem arquivo carregado</div>
+          </div>
+
+          <div class="editor-file-actions">
+            <button class="icon-btn" id="btnUndo" title="Desfazer (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></svg>
+            </button>
+            <button class="icon-btn" id="btnRedo" title="Refazer (Ctrl+Y)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>
+            </button>
+            <label class="btn btn-secondary file-label" for="fileInputMain">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              Abrir Áudio
+            </label>
+            <input type="file" id="fileInputMain" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
+            <button class="btn btn-primary" id="btnOpenExport" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Exportar / Converter
+            </button>
+          </div>
+        </div>
+
         <!-- Edit Toolbar -->
         <div class="edit-toolbar">
           <div class="tool-group">
@@ -631,7 +635,7 @@
 
             <div class="mr-astral-col">
               <div class="mr-power-wrap">
-                <button class="mr-power-btn active" id="mrPowerBtn" type="button" aria-pressed="true" title="Ligar / Bypass Master Rack">⏻</button>
+                <button class="mr-power-btn active" id="mrPowerBtn" type="button" aria-pressed="true" title="Ligar / Bypass Master Rack">⏻ <span id="mrPowerLabel">ON</span></button>
                 <span class="mr-led-dot on" id="mrPowerLed" title="Status do Rack"></span>
                 <button class="tool-btn" id="mrResetAllBtn" type="button" title="Resetar Master Rack">Reset</button>
               </div>

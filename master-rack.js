@@ -223,12 +223,14 @@ const MasterRack = (() => {
   }
 
   function syncUI() {
-    // Power LED
+    // Power LED & ON/OFF text
     const pwr = $('mrPowerBtn');
     if (pwr) {
       pwr.classList.toggle('active', state.power);
       pwr.setAttribute('aria-pressed', String(state.power));
     }
+    const pwrLbl = $('mrPowerLabel');
+    if (pwrLbl) pwrLbl.textContent = state.power ? 'ON' : 'OFF';
     const led = $('mrPowerLed');
     if (led) led.classList.toggle('on', state.power);
 
