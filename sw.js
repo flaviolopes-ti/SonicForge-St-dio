@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonicforge-pro-v3.8';
+const CACHE_NAME = 'sonicforge-pro-v3.1.1';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './dj-console.js',
   './player.js',
   './master-rack.js',
+  './studio-tools.js',
   './pwa-device.js',
   './app.js',
   './manifest.json',

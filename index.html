@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#111116">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon.png">
-  <title>SonicForge PRO 3.0 — Player, Master Rack, Editor &amp; Conversor</title>
+  <title>SonicForge PRO 3.1 — Player, Master Rack, Editor &amp; Estúdio</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="themes-v3.css">
   <script defer src="lame.min.js"></script>
@@ -16,6 +16,7 @@
   <script defer src="dj-console.js"></script>
   <script defer src="player.js"></script>
   <script defer src="master-rack.js"></script>
+  <script defer src="studio-tools.js"></script>
   <script defer src="pwa-device.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -35,7 +36,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">SonicForge <span class="badge">PRO 3.0</span></h1>
+          <h1 class="brand-title">SonicForge <span class="badge">PRO 3.1</span></h1>
           <span class="brand-sub">Bragança • Por Flávio Lopes</span>
         </div>
       </div>
@@ -225,6 +226,136 @@
             </div>
           </div>
         </div>
+
+        <!-- Studio Tools 3.1 inside Editor de Áudio -->
+        <section class="editor-pro-tools" aria-label="Ferramentas Avançadas de Edição PRO 3.1">
+          <div class="studio-header">
+            <div>
+              <h2>Ferramentas PRO 3.1 — Vídeo, Metadados ID3 &amp; Remoção de Ruídos</h2>
+              <p>Extração de áudio de vídeos, edição completa de tags ID3v2.3 com capa e remoção seletiva/inteligente de ruídos — 100% offline.</p>
+            </div>
+          </div>
+
+          <div class="studio-grid">
+            <!-- 1) Extração de Áudio de Vídeo -->
+            <section class="studio-card" aria-label="Extração de Áudio de Vídeo">
+              <div class="studio-card-head">
+                <span class="deck-badge">VÍDEO → ÁUDIO</span>
+                <h3>Extração de Áudio</h3>
+              </div>
+              <p class="studio-card-desc">Separe e salve apenas a trilha sonora de arquivos de vídeo (MP4, WebM, MOV, MKV, AVI).</p>
+              <div class="studio-actions-row">
+                <label class="btn btn-primary file-label" for="stVidFileInput">Selecionar Vídeo</label>
+                <input type="file" id="stVidFileInput" accept="video/*,.mp4,.webm,.mov,.mkv,.avi,.m4v,.3gp" hidden>
+              </div>
+              <div class="studio-meta" id="stVidMeta">Nenhum vídeo selecionado</div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="stVidFormat">Formato de Saída</label>
+                  <select id="stVidFormat">
+                    <option value="mp3" selected>MP3 (.mp3)</option>
+                    <option value="wav">WAV (.wav)</option>
+                    <option value="flac">FLAC (.flac)</option>
+                    <option value="aiff">AIFF (.aiff)</option>
+                    <option value="ogg">OGG Opus (.ogg)</option>
+                    <option value="webm">WebM Opus (.webm)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="stVidBitrate">Bitrate (MP3)</label>
+                  <select id="stVidBitrate">
+                    <option value="128">128 kbps</option>
+                    <option value="192" selected>192 kbps</option>
+                    <option value="256">256 kbps</option>
+                    <option value="320">320 kbps</option>
+                  </select>
+                </div>
+              </div>
+              <div class="studio-status" id="stVidStatus">Aguardando arquivo de vídeo...</div>
+              <div class="studio-actions-row">
+                <button class="btn btn-primary" id="stVidExtractBtn" type="button" disabled>Extrair e Baixar</button>
+                <button class="btn btn-secondary" id="stVidSendPlaylistBtn" type="button" disabled>Enviar p/ Playlist</button>
+              </div>
+            </section>
+
+            <!-- 2) Editor de Metadados (Tags ID3v2.3 + Capa) -->
+            <section class="studio-card" aria-label="Editor de Metadados ID3">
+              <div class="studio-card-head">
+                <span class="deck-badge">TAGS ID3v2.3</span>
+                <h3>Metadados &amp; Capa</h3>
+              </div>
+              <p class="studio-card-desc">Edite título, artista, álbum, gênero, ano e insira a imagem de capa embutida no MP3.</p>
+              <div class="studio-actions-row">
+                <label class="btn btn-primary file-label" for="stId3FileInput">Abrir Áudio / MP3</label>
+                <input type="file" id="stId3FileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+              </div>
+              <div class="id3-layout">
+                <div class="id3-cover-box">
+                  <img id="stId3CoverPreview" class="id3-cover-img hidden" alt="Prévia da capa">
+                  <span id="stId3CoverEmpty" class="id3-cover-empty">Sem Capa</span>
+                  <div class="id3-cover-btns">
+                    <label class="tool-btn file-label" for="stId3CoverInput">Capa</label>
+                    <input type="file" id="stId3CoverInput" accept="image/jpeg,image/png,image/webp" hidden>
+                    <button class="tool-btn" id="stId3ClearCoverBtn" type="button">Limpar</button>
+                  </div>
+                </div>
+                <div class="id3-fields">
+                  <input type="text" id="stId3Title" placeholder="Nome da faixa (Título)">
+                  <input type="text" id="stId3Artist" placeholder="Artista">
+                  <input type="text" id="stId3Album" placeholder="Álbum">
+                  <div class="form-row-2">
+                    <input type="text" id="stId3Genre" placeholder="Gênero">
+                    <input type="text" id="stId3Year" placeholder="Ano">
+                  </div>
+                </div>
+              </div>
+              <div class="studio-status" id="stId3Status">Carregue um áudio para editar as tags.</div>
+              <div class="studio-actions-row">
+                <button class="btn btn-primary" id="stId3SaveBtn" type="button" disabled>Salvar e Baixar MP3</button>
+                <button class="btn btn-secondary" id="stId3SendPlaylistBtn" type="button" disabled>Enviar p/ Playlist</button>
+              </div>
+            </section>
+
+            <!-- 3) Remoção de Ruídos Seletiva e Inteligente -->
+            <section class="studio-card studio-card-wide" aria-label="Remoção de Ruídos">
+              <div class="studio-card-head">
+                <span class="deck-badge">SMART DENOISE</span>
+                <h3>Remoção de Ruídos</h3>
+              </div>
+              <p class="studio-card-desc">Escolha quais ruídos remover ou ative a limpeza inteligente adaptativa com prévia Antes vs Depois.</p>
+              <div class="studio-actions-row">
+                <label class="btn btn-primary file-label" for="stDnFileInput">Abrir Gravação / Música</label>
+                <input type="file" id="stDnFileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.webm" hidden>
+                <select id="stDnFormat" class="studio-select-inline" title="Formato de exportação">
+                  <option value="mp3" selected>MP3 (.mp3)</option>
+                  <option value="wav">WAV (.wav)</option>
+                  <option value="flac">FLAC (.flac)</option>
+                </select>
+              </div>
+              <div class="denoise-options">
+                <label class="dn-check dn-smart"><input type="checkbox" id="stDnSmart" checked><span><strong>Remoção Inteligente (Auto)</strong><small>Analisa o piso de ruído automaticamente</small></span></label>
+                <label class="dn-check"><input type="checkbox" id="stDnHiss" checked><span>Chiado Agudo (Hiss / Estática)</span></label>
+                <label class="dn-check"><input type="checkbox" id="stDnHum60" checked><span>Hum Elétrico 60 Hz (Brasil)</span></label>
+                <label class="dn-check"><input type="checkbox" id="stDnHum50"><span>Hum Elétrico 50 Hz (Europa)</span></label>
+                <label class="dn-check"><input type="checkbox" id="stDnRumble" checked><span>Rumble / Vento / Batida Grave</span></label>
+                <label class="dn-check"><input type="checkbox" id="stDnGate" checked><span>Noise Gate (Silêncios Limpos)</span></label>
+              </div>
+              <div class="control-row">
+                <label for="stDnStrength">Intensidade da Limpeza <span class="val mono-time" id="stDnStrengthVal">60%</span></label>
+                <input type="range" id="stDnStrength" min="10" max="100" step="5" value="60">
+              </div>
+              <div class="studio-status" id="stDnStatus">Carregue uma gravação ou música para limpar.</div>
+              <div class="studio-actions-row">
+                <button class="btn btn-primary" id="stDnProcessBtn" type="button" disabled>Limpar Ruído</button>
+                <button class="btn btn-secondary" id="stDnPlayOrigBtn" type="button" disabled>▶ Original</button>
+                <button class="btn btn-secondary" id="stDnPlayCleanBtn" type="button" disabled>▶ Limpo</button>
+                <button class="btn btn-secondary" id="stDnStopBtn" type="button">■ Parar</button>
+                <button class="btn btn-primary" id="stDnExportBtn" type="button" disabled>Baixar Limpo</button>
+                <button class="btn btn-secondary" id="stDnSendPlaylistBtn" type="button" disabled>Enviar p/ Playlist</button>
+              </div>
+            </section>
+          </div>
+        </section>
       </section>
 
       <!-- Right Sidebar: DSP & Mastering Rack -->
@@ -1647,7 +1778,7 @@
   <div class="modal-backdrop hidden" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
     <div class="modal-card modal-card-wide">
       <div class="modal-header">
-        <h2 id="pwaInstallTitle">Instalação Inteligente &amp; Temas — v3.0</h2>
+        <h2 id="pwaInstallTitle">Instalação Inteligente &amp; Temas — v3.1</h2>
         <button class="icon-btn-sm" id="btnClosePwaModal" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-body">
@@ -1733,7 +1864,7 @@
   <aside class="app-drawer hidden" id="appDrawer" aria-label="Menu de Recursos SonicForge">
     <div class="drawer-header">
       <div>
-        <strong>SonicForge <span class="badge">PRO 3.0</span></strong>
+        <strong>SonicForge <span class="badge">PRO 3.1</span></strong>
         <div class="brand-sub">Bragança • Flávio Lopes</div>
       </div>
       <button class="icon-btn-sm" id="btnCloseDrawer" type="button" aria-label="Fechar menu">✕</button>
