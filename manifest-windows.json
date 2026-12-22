@@ -1,0 +1,41 @@
+{
+  "name": "SonicForge PRO 3.0 — Desktop Windows",
+  "short_name": "SonicForge PRO",
+  "description": "Estúdio Profissional de Player, Editor, Master Rack e Conversor de Áudio Offline para Windows",
+  "start_url": "./index.html?platform=windows",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "landscape",
+  "background_color": "#111116",
+  "theme_color": "#111116",
+  "categories": ["music", "multimedia", "productivity"],
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Player & Master Rack",
+      "short_name": "Player",
+      "url": "./index.html?mode=player",
+      "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+    },
+    {
+      "name": "Editor de Áudio",
+      "short_name": "Editor",
+      "url": "./index.html?mode=editor",
+      "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+    },
+    {
+      "name": "Conversor em Lote",
+      "short_name": "Conversor",
+      "url": "./index.html?mode=converter",
+      "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+    }
+  ]
+}

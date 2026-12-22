@@ -4,16 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self';">
-  <meta name="theme-color" content="#0d1017">
+  <meta name="theme-color" content="#111116">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon.png">
-  <title>SonicForge Studio — Editor &amp; Conversor de Áudio Profissional</title>
+  <title>SonicForge PRO 3.0 — Player, Master Rack, Editor &amp; Conversor</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="themes-v3.css">
   <script defer src="lame.min.js"></script>
   <script defer src="encoders.js"></script>
   <script defer src="dsp.js"></script>
   <script defer src="dj-console.js"></script>
   <script defer src="player.js"></script>
+  <script defer src="master-rack.js"></script>
+  <script defer src="pwa-device.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -21,13 +24,18 @@
     <!-- Top Header / Transport Bar -->
     <header class="topbar">
       <div class="brand">
+        <button class="btn-menu-drawer" id="btnOpenDrawer" type="button" title="Abrir menu de recursos e temas" aria-label="Abrir menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
         <div class="brand-logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M2 12h3l2-7 4 14 3-10 2 5 2-2h4"/>
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">SonicForge <span class="badge">PRO 2.0</span></h1>
+          <h1 class="brand-title">SonicForge <span class="badge">PRO 3.0</span></h1>
           <span class="brand-sub">Bragança • Por Flávio Lopes</span>
         </div>
       </div>
@@ -91,6 +99,20 @@
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           Exportar / Converter
         </button>
+        <div class="v3-header-tools">
+          <div class="theme-select-wrap" title="Escolher tema visual (inspirado nos sprints)">
+            <select id="themeSelect" class="theme-select" aria-label="Tema Visual">
+              <option value="astral" selected>Astral Neon</option>
+              <option value="soundwave">SoundWave Glass</option>
+              <option value="puremix">PureMix Studio</option>
+              <option value="prism">Prism Light</option>
+            </select>
+          </div>
+          <span class="pwa-device-pill" id="pwaDeviceBadge" title="Dispositivo detectado automaticamente">WEB</span>
+          <button class="btn-pwa-install" id="btnInstallPwa" type="button" title="Instalar versão adequada ao seu dispositivo">
+            <span id="btnInstallPwaLabel">Instalar</span>
+          </button>
+        </div>
         <button class="btn btn-donate" id="btnOpenDonate" title="Apoie o desenvolvedor Flávio Lopes (Bragança) via Pix">
           ♥ Apoiar (Pix)
         </button>
@@ -326,10 +348,19 @@
       <div class="player-mode-bar">
         <div class="mode-pill-group" role="tablist" aria-label="Modo do Player">
           <button class="mode-pill active" id="plModeSimpleBtn" type="button" data-pl-mode="simple" title="Visualização simples e direta (atalho P)">Player Simples</button>
+          <button class="mode-pill" id="plModeMasterBtn" type="button" data-pl-mode="master" title="Console Master 4 Bandas EQ, Saturação Analógica e Knobs Rotativos">Master Rack EQ</button>
           <button class="mode-pill" id="plModeMixerBtn" type="button" data-pl-mode="mixer" title="Mesa de Som Profissional com 2 Decks, EQ 3 bandas, Crossfader e Pads">Mesa de Som Pro</button>
           <button class="mode-pill" id="plModeProBtn" type="button" data-pl-mode="pro" title="Mesa de DJ Profissional completa com 2 Decks, Waveforms, Hot Cues, Loops, Sync e Mixer (atalho P)">Mesa DJ Pro</button>
         </div>
         <div class="player-mode-actions">
+          <label class="sync-mode-wrap" title="Define se Player Simples, Master EQ, Mesa Pro e DJ Pro usam a mesma música, mesma lista ou listas independentes">
+            <span class="sync-lbl">Sync:</span>
+            <select id="plSyncModeSelect" class="sync-select" aria-label="Modo de Sincronização">
+              <option value="sync-track" selected>🔗 Mesma Música</option>
+              <option value="sync-list">📋 Mesma Lista</option>
+              <option value="independent">🔀 Independentes</option>
+            </select>
+          </label>
           <button class="tool-btn active" id="plShortcutsToggle" type="button" aria-pressed="true" title="Ativar/Desativar atalhos de teclado no computador">⌨ Atalhos: ON</button>
           <button class="tool-btn" id="plBtnShortcutsHelp" type="button" title="Ver e configurar teclas de atalho">? Configurar Atalhos</button>
         </div>
@@ -337,22 +368,25 @@
 
       <!-- Mobile Quick Section Switcher (visible <= 960px) -->
       <div class="pl-mobile-nav" id="plMobileNav" role="tablist" aria-label="Navegação Mobile">
-        <button class="pl-mob-tab active" type="button" data-mob-tab="both">⚡ Player + Lista</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="deck">▶ Tocando</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="mixer">🎛️ Mesa &amp; B</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="list">🎵 Lista</button>
+        <button class="pl-mob-tab active" type="button" data-mob-tab="both">Player + Lista</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="deck">Tocando</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="master">Master EQ</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="mixer">Mesa</button>
+        <button class="pl-mob-tab" type="button" data-mob-tab="list">Lista</button>
       </div>
 
       <div class="player-layout" id="playerLayout">
         <!-- Left Deck (Simple Mode): Now Playing & Controls -->
         <section class="player-deck" id="plSimpleDeck">
           <div class="deck-track-header">
-            <span class="deck-badge" id="playerFormatBadge">PLAYER PRO</span>
+            <span class="deck-badge" id="playerFormatBadge">PLAYER PRO 3.0</span>
             <h2 id="playerTrackTitle">Nenhuma música selecionada</h2>
             <p id="playerTrackMeta">Adicione faixas na lista ao lado para começar</p>
           </div>
 
           <div class="deck-art-wrap">
+            <img id="playerCoverArt" class="player-cover-art hidden" alt="Capa do álbum ou artista">
+            <div class="player-cover-scrim" aria-hidden="true"></div>
             <canvas id="playerVisualizer" class="player-visualizer"></canvas>
           </div>
 
@@ -392,7 +426,35 @@
             </button>
           </div>
 
-          <button class="tool-btn pl-mobile-fx-toggle" id="plMobileFxToggle" type="button" aria-expanded="false">⚙ EQ, Velocidade &amp; Efeitos ▾</button>
+          <!-- Smartphone / Tablet Quick Tool Icon Grid -->
+          <div class="pl-quick-tools" aria-label="Atalhos de Recursos">
+            <button class="pl-qt-btn" type="button" data-quick-tool="master">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+              <span>Master EQ</span>
+            </button>
+            <button class="pl-qt-btn" type="button" data-quick-tool="mixer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="8" x2="8" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="16" y1="8" x2="16" y2="16"/></svg>
+              <span>Mesa Pro</span>
+            </button>
+            <button class="pl-qt-btn" type="button" data-quick-tool="dj">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>
+              <span>DJ Pro</span>
+            </button>
+            <button class="pl-qt-btn" type="button" data-quick-tool="list">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+              <span>Lista</span>
+            </button>
+            <button class="pl-qt-btn" type="button" data-quick-tool="editor">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+              <span>Editor</span>
+            </button>
+            <button class="pl-qt-btn" type="button" data-quick-tool="converter">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5"/></svg>
+              <span>Converter</span>
+            </button>
+          </div>
+
+          <button class="tool-btn pl-mobile-fx-toggle" id="plMobileFxToggle" type="button" aria-expanded="false">⚙ Equalizador, Volume &amp; Efeitos Ao Vivo</button>
           <div class="deck-extras">
             <div class="extra-row">
               <button class="icon-btn-sm" id="plBtnMute" title="Mudo">🔊</button>
@@ -442,6 +504,205 @@
                 <button class="pl-fx-btn" data-fx="subbass" aria-pressed="false" title="Subgrave Profundo (55 Hz)">11. Subgrave</button>
               </div>
               <input type="range" id="plFxIntensity" min="0" max="1" step="0.05" value="0.5" title="Intensidade dos efeitos ao vivo">
+            </div>
+          </div>
+        </section>
+
+        <!-- Master Rack EQ & Analog Console (PureMix + Astral + Hardware Kit inspired) -->
+        <section class="master-rack-panel hidden" id="plMasterRackPanel" aria-label="Master Rack 4 Bandas e Saturação Analógica">
+          <div class="mr-header">
+            <div class="mr-title-group">
+              <span class="deck-badge">MASTER RACK 3.0</span>
+              <span class="mr-title">4-Band Harmonic Console</span>
+            </div>
+            <div class="mr-presets" role="group" aria-label="Presets Rápidos">
+              <button class="mr-preset-pill active" type="button" data-mr-preset="flat">FLAT</button>
+              <button class="mr-preset-pill" type="button" data-mr-preset="vocals">VOCALS</button>
+              <button class="mr-preset-pill" type="button" data-mr-preset="bass">BASS</button>
+              <button class="mr-preset-pill" type="button" data-mr-preset="smooth">SMOOTH</button>
+              <button class="mr-preset-pill" type="button" data-mr-preset="lowend">LOW END</button>
+            </div>
+          </div>
+
+          <div class="mr-spectrum-wrap">
+            <canvas id="mrSpectrumCanvas" class="mr-spectrum-canvas"></canvas>
+          </div>
+
+          <div class="mr-bands-grid">
+            <div class="mr-band-card mr-band-0">
+              <div class="mr-band-top"><span>LOW 110Hz</span><span id="mrBandVal0">+0.0 dB</span></div>
+              <input class="mr-band-slider" id="mrBandSlider0" type="range" min="-12" max="12" step="0.5" value="0">
+              <button class="mr-mode-switch" id="mrBandMode0" type="button" title="Alternar caráter">
+                <span>thick</span><span class="active">punch</span>
+              </button>
+              <div class="mr-sm-row">
+                <button class="mr-sm-btn" id="mrBandSolo0" type="button" title="Solo Low">S</button>
+                <button class="mr-sm-btn mute" id="mrBandMute0" type="button" title="Mute Low">M</button>
+              </div>
+            </div>
+
+            <div class="mr-band-card mr-band-1">
+              <div class="mr-band-top"><span>L-MID 520Hz</span><span id="mrBandVal1">+0.0 dB</span></div>
+              <input class="mr-band-slider" id="mrBandSlider1" type="range" min="-12" max="12" step="0.5" value="0">
+              <button class="mr-mode-switch" id="mrBandMode1" type="button" title="Alternar caráter">
+                <span>gentle</span><span class="active">warm</span>
+              </button>
+              <div class="mr-sm-row">
+                <button class="mr-sm-btn" id="mrBandSolo1" type="button" title="Solo Low-Mid">S</button>
+                <button class="mr-sm-btn mute" id="mrBandMute1" type="button" title="Mute Low-Mid">M</button>
+              </div>
+            </div>
+
+            <div class="mr-band-card mr-band-2">
+              <div class="mr-band-top"><span>H-MID 2.4kHz</span><span id="mrBandVal2">+0.0 dB</span></div>
+              <input class="mr-band-slider" id="mrBandSlider2" type="range" min="-12" max="12" step="0.5" value="0">
+              <button class="mr-mode-switch" id="mrBandMode2" type="button" title="Alternar caráter">
+                <span>flipped</span><span class="active">direct</span>
+              </button>
+              <div class="mr-sm-row">
+                <button class="mr-sm-btn" id="mrBandSolo2" type="button" title="Solo High-Mid">S</button>
+                <button class="mr-sm-btn mute" id="mrBandMute2" type="button" title="Mute High-Mid">M</button>
+              </div>
+            </div>
+
+            <div class="mr-band-card mr-band-3">
+              <div class="mr-band-top"><span>AIR 9.2kHz</span><span id="mrBandVal3">+0.0 dB</span></div>
+              <input class="mr-band-slider" id="mrBandSlider3" type="range" min="-12" max="12" step="0.5" value="0">
+              <button class="mr-mode-switch" id="mrBandMode3" type="button" title="Alternar caráter">
+                <span>excite</span><span class="active">smooth</span>
+              </button>
+              <div class="mr-sm-row">
+                <button class="mr-sm-btn" id="mrBandSolo3" type="button" title="Solo Air">S</button>
+                <button class="mr-sm-btn mute" id="mrBandMute3" type="button" title="Mute Air">M</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mr-console-deck">
+            <div class="mr-vu-col">
+              <span class="mr-vu-lbl">IN</span>
+              <div class="mr-vu-track"><div class="mr-vu-fill" id="mrVuIn"></div></div>
+              <span class="mr-vu-db" id="mrVuInDb">-∞ dB</span>
+            </div>
+
+            <div class="mr-center-stage">
+              <div class="mr-center-row">
+                <div class="mr-stereo-col">
+                  <button class="mr-dot-btn" type="button" data-stereo-mode="mid">MID</button>
+                  <button class="mr-dot-btn" type="button" data-stereo-mode="side">SIDE</button>
+                  <button class="mr-dot-btn active" type="button" data-stereo-mode="stereo">STEREO</button>
+                  <button class="mr-dot-btn" type="button" data-stereo-mode="ms">M + S</button>
+                </div>
+
+                <div class="mr-knob-wrap">
+                  <div class="mr-knob mr-knob-lg" id="mrKnobMaster" title="Arraste para cima/baixo ou role o mouse (duplo clique para resetar)">
+                    <svg viewBox="0 0 100 100">
+                      <defs>
+                        <linearGradient id="mrArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stop-color="#fb923c"/>
+                          <stop offset="40%" stop-color="#ec4899"/>
+                          <stop offset="72%" stop-color="#8b5cf6"/>
+                          <stop offset="100%" stop-color="#38bdf8"/>
+                        </linearGradient>
+                      </defs>
+                      <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
+                      <circle class="mr-knob-arc" cx="50" cy="50" r="44"/>
+                    </svg>
+                    <div class="mr-knob-cap">
+                      <div class="mr-knob-dial"></div>
+                      <span class="mr-knob-val">50%</span>
+                    </div>
+                  </div>
+                  <span class="mr-knob-lbl">INTENSITY</span>
+                </div>
+
+                <div class="mr-util-col">
+                  <button class="mr-round-btn" id="mrFxOnlyBtn" type="button" title="Ouvir somente harmônicos/saturação">FX<br>ONLY</button>
+                  <button class="mr-round-btn active" id="mrGainMngtBtn" type="button" title="Compensação automática de ganho">GAIN<br>MNGT</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mr-vu-col">
+              <span class="mr-vu-lbl">OUT</span>
+              <div class="mr-vu-track"><div class="mr-vu-fill out" id="mrVuOut"></div></div>
+              <span class="mr-vu-db" id="mrVuOutDb">-∞ dB</span>
+            </div>
+
+            <div class="mr-astral-col">
+              <div class="mr-power-wrap">
+                <button class="mr-power-btn active" id="mrPowerBtn" type="button" aria-pressed="true" title="Ligar / Bypass Master Rack">⏻</button>
+                <span class="mr-led-dot on" id="mrPowerLed" title="Status do Rack"></span>
+                <button class="tool-btn" id="mrResetAllBtn" type="button" title="Resetar Master Rack">Reset</button>
+              </div>
+              <div class="mr-faders-row">
+                <div class="mr-fader-unit">
+                  <span class="mr-fader-val" id="mrFaderVolVal">100%</span>
+                  <input id="mrFaderVol" type="range" min="0" max="120" step="1" value="100" title="Volume Master">
+                  <span class="mr-fader-lbl">VOL</span>
+                </div>
+                <div class="mr-fader-unit">
+                  <span class="mr-fader-val" id="mrFaderTrebleVal">+0 dB</span>
+                  <input id="mrFaderTreble" type="range" min="-12" max="12" step="1" value="0" title="Brilho Agudos">
+                  <span class="mr-fader-lbl">TREBLE</span>
+                </div>
+                <div class="mr-fader-unit">
+                  <span class="mr-fader-val" id="mrFaderEchoVal">0%</span>
+                  <input id="mrFaderEcho" type="range" min="0" max="100" step="1" value="0" title="Eco / Ambiente">
+                  <span class="mr-fader-lbl">ECHO</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mr-bottom-row">
+            <div class="mr-knob-wrap">
+              <div class="mr-knob" id="mrKnobHp" title="Filtro High-Pass (corte de subgraves)">
+                <svg viewBox="0 0 100 100">
+                  <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
+                  <circle class="mr-knob-arc mr-knob-arc-cyan" cx="50" cy="50" r="44"/>
+                </svg>
+                <div class="mr-knob-cap">
+                  <div class="mr-knob-dial"></div>
+                  <span class="mr-knob-val">24 Hz</span>
+                </div>
+              </div>
+              <span class="mr-knob-lbl">High-Pass</span>
+            </div>
+
+            <div class="mr-knob-wrap">
+              <div class="mr-knob" id="mrKnobLp" title="Filtro Low-Pass (corte de agudos)">
+                <svg viewBox="0 0 100 100">
+                  <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
+                  <circle class="mr-knob-arc mr-knob-arc-cyan" cx="50" cy="50" r="44"/>
+                </svg>
+                <div class="mr-knob-cap">
+                  <div class="mr-knob-dial"></div>
+                  <span class="mr-knob-val">18.5k</span>
+                </div>
+              </div>
+              <span class="mr-knob-lbl">Low-Pass</span>
+            </div>
+
+            <div class="mr-sat-group">
+              <div class="mr-knob-wrap">
+                <div class="mr-knob" id="mrKnobSat" title="Saturação Analógica">
+                  <svg viewBox="0 0 100 100">
+                    <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
+                    <circle class="mr-knob-arc" cx="50" cy="50" r="44"/>
+                  </svg>
+                  <div class="mr-knob-cap">
+                    <div class="mr-knob-dial"></div>
+                    <span class="mr-knob-val">20%</span>
+                  </div>
+                </div>
+                <span class="mr-knob-lbl">Saturation</span>
+              </div>
+              <div class="mr-sat-modes">
+                <button class="mr-dot-btn" type="button" data-sat-mode="tape">TAPE</button>
+                <button class="mr-dot-btn active" type="button" data-sat-mode="tube">TUBE</button>
+                <button class="mr-dot-btn" type="button" data-sat-mode="transfo">TRANSFO</button>
+              </div>
             </div>
           </div>
         </section>
@@ -987,27 +1248,35 @@
                 <button class="dj-sz-btn" type="button" data-max="playlist" title="Expandir/Restaurar Playlist">⛶</button>
               </div>
               <select id="plSelectList" aria-label="Selecionar Playlist"></select>
-              <button class="tool-btn" id="plBtnNewList" title="Criar nova lista de reprodução">+ Nova Lista</button>
-              <button class="tool-btn" id="plBtnRenameList" title="Renomear lista atual">Renomear</button>
-              <button class="tool-btn" id="plBtnDeleteList" title="Excluir lista atual">Excluir Lista</button>
-            </div>
-            <div class="playlist-add-group">
-              <label class="btn btn-primary file-label" for="plFileInput">+ Adicionar Músicas</label>
+              <label class="btn btn-primary file-label" for="plFileInput">+ Adicionar</label>
               <input type="file" id="plFileInput" multiple accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-              <button class="btn btn-secondary" id="plBtnScanFolder" title="Varrer pasta ou disco (PC e Smartphone)">Escanear Pasta / Disco</button>
               <input type="file" id="plFolderInput" webkitdirectory directory multiple hidden>
-              <button class="btn btn-secondary" id="plBtnExportM3U" title="Exportar lista (.m3u)" disabled>Exportar .M3U</button>
+              <details class="sf-dropdown">
+                <summary class="btn btn-secondary">Listas ▾</summary>
+                <div class="sf-dropdown-menu">
+                  <button class="sf-dd-item" id="plBtnNewList" type="button">+ Nova Lista</button>
+                  <button class="sf-dd-item" id="plBtnRenameList" type="button">Renomear Lista</button>
+                  <button class="sf-dd-item" id="plBtnDeleteList" type="button">Excluir Lista</button>
+                  <div class="sf-dd-sep"></div>
+                  <button class="sf-dd-item" id="plBtnScanFolder" type="button">Escanear Pasta / Disco</button>
+                  <button class="sf-dd-item" id="plBtnExportM3U" type="button" disabled>Exportar .M3U</button>
+                </div>
+              </details>
             </div>
           </div>
 
           <div class="playlist-toolbar">
             <input type="text" id="plSearch" class="pl-search" placeholder="Filtrar músicas na lista...">
-            <div class="tool-group">
-              <button class="tool-btn" id="plBtnSortName" title="Ordenar A-Z">A-Z</button>
-              <button class="tool-btn" id="plBtnSortDur" title="Ordenar por duração">Duração</button>
-              <button class="tool-btn" id="plBtnShuffleOrder" title="Embaralhar ordem da lista">Embaralhar</button>
-              <button class="tool-btn" id="plBtnClearList" title="Limpar todas as músicas desta lista">Limpar</button>
-            </div>
+            <details class="sf-dropdown">
+              <summary class="tool-btn">Ordenar ▾</summary>
+              <div class="sf-dropdown-menu sf-dd-right">
+                <button class="sf-dd-item" id="plBtnSortName" type="button">Ordenar A–Z</button>
+                <button class="sf-dd-item" id="plBtnSortDur" type="button">Por Duração</button>
+                <button class="sf-dd-item" id="plBtnShuffleOrder" type="button">Embaralhar Lista</button>
+                <div class="sf-dd-sep"></div>
+                <button class="sf-dd-item sf-dd-danger" id="plBtnClearList" type="button">Limpar Lista</button>
+              </div>
+            </details>
           </div>
 
           <div class="playlist-table-wrap">
@@ -1031,6 +1300,7 @@
 
           <div class="playlist-footer">
             <span id="plCountLabel">0 músicas • 00:00 total</span>
+            <span class="pl-sync-badge" id="plSyncStatusBadge">🔗 Mesma Música</span>
             <span class="pl-hint">Clique ou ↑↓ para navegar • Duplo clique (ou ▶) para tocar</span>
           </div>
         </section>
@@ -1362,6 +1632,136 @@
       </div>
     </div>
   </div>
+
+  <!-- Smart PWA Device Install & Themes Modal -->
+  <div class="modal-backdrop hidden" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="pwaInstallTitle">Instalação Inteligente &amp; Temas — v3.0</h2>
+        <button class="icon-btn-sm" id="btnClosePwaModal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pwa-info-grid">
+          <div class="pwa-info-card">
+            <span class="pwa-info-label">Versão Recomendada</span>
+            <span class="pwa-info-val" id="pwaModalTarget">Detectando...</span>
+          </div>
+          <div class="pwa-info-card">
+            <span class="pwa-info-label">Manifesto Ativo</span>
+            <span class="pwa-info-val mono-time" id="pwaModalManifest">manifest.json</span>
+          </div>
+          <div class="pwa-info-card">
+            <span class="pwa-info-label">Status</span>
+            <span class="pwa-info-val" id="pwaModalStatus">Verificando...</span>
+          </div>
+        </div>
+
+        <div class="pwa-hint-box hidden" id="pwaIosHint">
+          <strong>Como instalar no iPhone / iPad (Safari):</strong><br>
+          Toque no ícone <strong>Compartilhar (⎋)</strong> na barra do navegador e selecione <strong>“Adicionar à Tela de Início”</strong>.
+        </div>
+
+        <div class="pwa-hint-box hidden" id="pwaInstalledHint">
+          <strong>Aplicativo pronto!</strong> Você já está usando a versão dedicada para o seu dispositivo, com suporte offline completo.
+        </div>
+
+        <div class="form-group">
+          <label>Escolha o Visual (Inspirado nos Sprints v3.0)</label>
+          <div class="theme-swatches">
+            <button class="theme-swatch-btn active" type="button" data-theme-pick="astral" aria-pressed="true">
+              <span class="swatch-dot swatch-astral"></span>
+              <span class="swatch-meta"><strong>Astral Neon</strong><span>Obsidian + magenta/violeta</span></span>
+            </button>
+            <button class="theme-swatch-btn" type="button" data-theme-pick="soundwave" aria-pressed="false">
+              <span class="swatch-dot swatch-soundwave"></span>
+              <span class="swatch-meta"><strong>SoundWave Glass</strong><span>Glassmorphism índigo/azul</span></span>
+            </button>
+            <button class="theme-swatch-btn" type="button" data-theme-pick="puremix" aria-pressed="false">
+              <span class="swatch-dot swatch-puremix"></span>
+              <span class="swatch-meta"><strong>PureMix Studio</strong><span>Rack mate 4 bandas</span></span>
+            </button>
+            <button class="theme-swatch-btn" type="button" data-theme-pick="prism" aria-pressed="false">
+              <span class="swatch-dot swatch-prism"></span>
+              <span class="swatch-meta"><strong>Prism Light</strong><span>Glass lavanda claro</span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnClosePwaModalFooter" type="button">Fechar</button>
+        <button class="btn btn-primary" id="btnPwaModalInstall" type="button">Instalar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smartphone Floating Bottom Navigation Bar (SoundWave Glass inspired) -->
+  <nav class="mobile-bottom-nav" aria-label="Navegação Principal Mobile">
+    <button class="mbn-btn active" type="button" data-bottom-nav="player">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+      <span>Player</span>
+    </button>
+    <button class="mbn-btn" type="button" data-bottom-nav="master">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+      <span>Master</span>
+    </button>
+    <button class="mbn-btn" type="button" data-bottom-nav="dj">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>
+      <span>DJ Pro</span>
+    </button>
+    <button class="mbn-btn" type="button" data-bottom-nav="editor">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <span>Editor</span>
+    </button>
+    <button class="mbn-btn" type="button" data-bottom-nav="converter">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5"/></svg>
+      <span>Conv.</span>
+    </button>
+  </nav>
+
+  <!-- Slide-Over Navigation Drawer (Menu Lateral de Recursos) -->
+  <div class="app-drawer-backdrop hidden" id="appDrawerBackdrop"></div>
+  <aside class="app-drawer hidden" id="appDrawer" aria-label="Menu de Recursos SonicForge">
+    <div class="drawer-header">
+      <div>
+        <strong>SonicForge <span class="badge">PRO 3.0</span></strong>
+        <div class="brand-sub">Bragança • Flávio Lopes</div>
+      </div>
+      <button class="icon-btn-sm" id="btnCloseDrawer" type="button" aria-label="Fechar menu">✕</button>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Modos &amp; Recursos</div>
+      <button class="drawer-item" type="button" data-drawer-nav="simple">▶ Player Simples</button>
+      <button class="drawer-item" type="button" data-drawer-nav="master">🎚 Master Rack EQ (4 Bandas)</button>
+      <button class="drawer-item" type="button" data-drawer-nav="mixer">🎛 Mesa de Som Pro</button>
+      <button class="drawer-item" type="button" data-drawer-nav="pro">💿 Mesa DJ Pro</button>
+      <button class="drawer-item" type="button" data-drawer-nav="editor">〰 Editor de Áudio</button>
+      <button class="drawer-item" type="button" data-drawer-nav="converter">⇄ Conversor em Lote</button>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Sincronização dos Players</div>
+      <select id="drawerSyncSelect" class="drawer-select" aria-label="Sincronização">
+        <option value="sync-track" selected>🔗 Mesma Música em Todos</option>
+        <option value="sync-list">📋 Mesma Lista (faixas livres)</option>
+        <option value="independent">🔀 Listas Independentes</option>
+      </select>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Aparência (Temas v3.0)</div>
+      <div class="drawer-theme-grid">
+        <button class="drawer-theme-btn" type="button" data-theme-pick="astral">Astral Neon</button>
+        <button class="drawer-theme-btn" type="button" data-theme-pick="soundwave">SoundWave</button>
+        <button class="drawer-theme-btn" type="button" data-theme-pick="puremix">PureMix</button>
+        <button class="drawer-theme-btn" type="button" data-theme-pick="prism">Prism Light</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <button class="btn btn-primary" id="btnDrawerInstallPwa" type="button" style="width:100%">Instalar / Info do Dispositivo</button>
+    </div>
+  </aside>
 
   <!-- Toast Notification -->
   <div class="toast hidden" id="toast"></div>

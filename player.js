@@ -20,6 +20,8 @@ window.MusicPlayer = (function () {
     { id: 'default', name: 'Lista Principal', tracks: [] }
   ];
   let activeListId = 'default';
+  let syncMode = 'sync-track'; // 'sync-track' | 'sync-list' | 'independent'
+  let modeListMap = { simple: 'default', master: 'default', mixer: 'default', pro: 'default' };
   let currentTrackId = null;
   let selectedTrackId = null;
   let shuffleOn = false;
@@ -575,6 +577,104 @@ window.MusicPlayer = (function () {
     draw();
   }
 
+  // --- Offline Embedded Cover Art Extractor (ID3v2 APIC + FLAC PICTURE) ---
+  function readSynchsafe(bytes, off) {
+    return ((bytes[off] & 0x7f) << 21) | ((bytes[off + 1] & 0x7f) << 14) | ((bytes[off + 2] & 0x7f) << 7) | (bytes[off + 3] & 0x7f);
+  }
+
+  function readUint32BE(bytes, off) {
+    return ((bytes[off] << 24) >>> 0) + (bytes[off + 1] << 16) + (bytes[off + 2] << 8) + bytes[off + 3];
+  }
+
+  async function extractCoverArt(file) {
+    if (!file || typeof file.slice !== 'function') return null;
+    try {
+      // Read up to 2 MB header slice for embedded cover art
+      const buf = await file.slice(0, 2 * 1024 * 1024).arrayBuffer();
+      const b = new Uint8Array(buf);
+      if (b.length < 16) return null;
+
+      // 1) ID3v2 (MP3 / AIFF)
+      if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+        const version = b[3];
+        const tagSize = readSynchsafe(b, 6);
+        let pos = 10;
+        const limit = Math.min(b.length, 10 + tagSize);
+        while (pos + 10 <= limit) {
+          const id = String.fromCharCode(b[pos], b[pos + 1], b[pos + 2], b[pos + 3]);
+          if (id === '\0\0\0\0') break;
+          const size = version >= 4 ? readSynchsafe(b, pos + 4) : readUint32BE(b, pos + 4);
+          if (size <= 0 || pos + 10 + size > b.length) break;
+          if (id === 'APIC') {
+            const frame = b.subarray(pos + 10, pos + 10 + size);
+            const enc = frame[0];
+            let p = 1;
+            let mimeEnd = p;
+            while (mimeEnd < frame.length && frame[mimeEnd] !== 0) mimeEnd++;
+            const mime = new TextDecoder('ascii').decode(frame.subarray(p, mimeEnd)) || 'image/jpeg';
+            p = mimeEnd + 2; // skip null + picture type byte
+            // Skip description string
+            if (enc === 1 || enc === 2) {
+              while (p + 1 < frame.length && !(frame[p] === 0 && frame[p + 1] === 0)) p += 2;
+              p += 2;
+            } else {
+              while (p < frame.length && frame[p] !== 0) p++;
+              p += 1;
+            }
+            if (p < frame.length) {
+              const imgBytes = frame.subarray(p);
+              return URL.createObjectURL(new Blob([imgBytes], { type: mime }));
+            }
+          }
+          pos += 10 + size;
+        }
+      }
+
+      // 2) FLAC METADATA_BLOCK_PICTURE (type 6)
+      if (b[0] === 0x66 && b[1] === 0x4c && b[2] === 0x61 && b[3] === 0x43) {
+        let pos = 4;
+        while (pos + 4 <= b.length) {
+          const hdr = b[pos];
+          const isLast = (hdr & 0x80) !== 0;
+          const blockType = hdr & 0x7f;
+          const len = (b[pos + 1] << 16) | (b[pos + 2] << 8) | b[pos + 3];
+          pos += 4;
+          if (pos + len > b.length) break;
+          if (blockType === 6 && len > 32) {
+            let p = pos + 4; // skip picture type
+            const mimeLen = readUint32BE(b, p); p += 4;
+            const mime = new TextDecoder('ascii').decode(b.subarray(p, p + mimeLen)) || 'image/jpeg';
+            p += mimeLen;
+            const descLen = readUint32BE(b, p); p += 4 + descLen;
+            p += 16; // width, height, depth, colors
+            const dataLen = readUint32BE(b, p); p += 4;
+            if (dataLen > 0 && p + dataLen <= pos + len) {
+              return URL.createObjectURL(new Blob([b.subarray(p, p + dataLen)], { type: mime }));
+            }
+          }
+          pos += len;
+          if (isLast) break;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function applyCoverArtUI(coverUrl) {
+    const img = $('playerCoverArt');
+    const wrap = img ? img.closest('.deck-art-wrap') : null;
+    if (!img) return;
+    if (coverUrl) {
+      img.src = coverUrl;
+      img.classList.remove('hidden');
+      if (wrap) wrap.classList.add('has-cover');
+    } else {
+      img.removeAttribute('src');
+      img.classList.add('hidden');
+      if (wrap) wrap.classList.remove('has-cover');
+    }
+  }
+
   function loadTrackToDeckA(track, autoPlay = true) {
     if (!track) return;
     if (onBeforePlay) onBeforePlay();
@@ -597,6 +697,17 @@ window.MusicPlayer = (function () {
     $('playerTrackTitle').textContent = track.title;
     $('playerTrackMeta').textContent = `${track.ext.toUpperCase()} • ${formatMMSS(track.duration)} • ${(track.file.size / (1024 * 1024)).toFixed(2)} MB`;
     $('playerFormatBadge').textContent = track.ext.toUpperCase();
+
+    // Update embedded album/artist cover art behind sound waves
+    if (track.coverUrl !== undefined) {
+      applyCoverArtUI(track.coverUrl);
+    } else {
+      applyCoverArtUI(null);
+      extractCoverArt(track.file).then((url) => {
+        track.coverUrl = url || '';
+        if (currentTrackId === track.id) applyCoverArtUI(url);
+      });
+    }
 
     updateDeckButtons();
     renderPlaylistTable();
@@ -1028,6 +1139,11 @@ window.MusicPlayer = (function () {
     // Playlist Management
     $('plSelectList').addEventListener('change', (e) => {
       activeListId = e.target.value;
+      if (syncMode === 'independent') {
+        modeListMap[playerMode] = activeListId;
+      } else {
+        Object.keys(modeListMap).forEach((k) => { modeListMap[k] = activeListId; });
+      }
       renderPlaylistTable();
       updateDeckButtons();
     });
@@ -1038,6 +1154,10 @@ window.MusicPlayer = (function () {
       const id = 'lst_' + Math.random().toString(36).slice(2, 8);
       playlists.push({ id, name: name.trim(), tracks: [] });
       activeListId = id;
+      modeListMap[playerMode] = id;
+      if (syncMode !== 'independent') {
+        Object.keys(modeListMap).forEach((k) => { modeListMap[k] = id; });
+      }
       renderPlaylistTable();
       updateDeckButtons();
     });
@@ -1483,48 +1603,62 @@ window.MusicPlayer = (function () {
     }
   }
 
-  let mobileTab = 'both'; // 'both' | 'deck' | 'mixer' | 'list'
-
-  function setMobileTab(tab) {
-    mobileTab = tab;
-    const layout = $('playerLayout');
-    if (layout) layout.setAttribute('data-mob-tab', mobileTab);
-    $('plMobileNav')?.querySelectorAll('[data-mob-tab]').forEach(btn => {
-      const active = btn.getAttribute('data-mob-tab') === mobileTab;
-      btn.classList.toggle('active', active);
-    });
+  function setSyncMode(mode) {
+    syncMode = ['sync-track', 'sync-list', 'independent'].includes(mode) ? mode : 'sync-track';
+    const sel = $('plSyncModeSelect');
+    if (sel && sel.value !== syncMode) sel.value = syncMode;
+    const badge = $('plSyncStatusBadge');
+    if (badge) {
+      badge.textContent = syncMode === 'sync-track'
+        ? '🔗 Mesma Música'
+        : syncMode === 'sync-list'
+          ? '📋 Mesma Lista'
+          : '🔀 Independentes';
+    }
+    const drawerSel = $('drawerSyncSelect');
+    if (drawerSel && drawerSel.value !== syncMode) drawerSel.value = syncMode;
+    try { localStorage.setItem('sonicforge_sync_mode_v3', syncMode); } catch (_) {}
   }
 
   function setPlayerMode(mode) {
-    playerMode = ['simple', 'mixer', 'pro'].includes(mode) ? mode : 'simple';
+    const prevMode = playerMode;
+    playerMode = ['simple', 'master', 'mixer', 'pro'].includes(mode) ? mode : 'simple';
     const isSimple = playerMode === 'simple';
+    const isMaster = playerMode === 'master';
     const isMixer = playerMode === 'mixer';
     const isPro = playerMode === 'pro';
+
+    // Handle Playlist / Track Sync between Player modes
+    if (syncMode === 'independent') {
+      modeListMap[prevMode] = activeListId;
+      const targetList = modeListMap[playerMode];
+      if (targetList && playlists.some((l) => l.id === targetList)) {
+        activeListId = targetList;
+      }
+      renderListSelector();
+      renderPlaylistTable();
+    } else if (syncMode === 'sync-track' && deckATrack && window.DJConsole && isPro) {
+      window.DJConsole.onTrackLoaded('A', deckATrack);
+    }
+
     if ($('playerLayout')) {
+      $('playerLayout').classList.toggle('master-mode', isMaster);
       $('playerLayout').classList.toggle('mixer-mode', isMixer);
       $('playerLayout').classList.toggle('pro-mode', isPro);
     }
+    if ($('plSimpleDeck')) $('plSimpleDeck').classList.toggle('hidden', !isSimple);
+    if ($('plMasterRackPanel')) $('plMasterRackPanel').classList.toggle('hidden', !isMaster);
     if ($('plClassicMixerPanel')) $('plClassicMixerPanel').classList.toggle('hidden', !isMixer);
     if ($('plProMixerPanel')) $('plProMixerPanel').classList.toggle('hidden', !isPro);
     if ($('plModeSimpleBtn')) $('plModeSimpleBtn').classList.toggle('active', isSimple);
+    if ($('plModeMasterBtn')) $('plModeMasterBtn').classList.toggle('active', isMaster);
     if ($('plModeMixerBtn')) $('plModeMixerBtn').classList.toggle('active', isMixer);
     if ($('plModeProBtn')) $('plModeProBtn').classList.toggle('active', isPro);
-
-    // Update mobile quick tabs visibility & default tab per mode
-    const nav = $('plMobileNav');
-    if (nav) {
-      nav.classList.toggle('hidden', isPro);
-      const bothBtn = nav.querySelector('[data-mob-tab="both"]');
-      const mixBtn = nav.querySelector('[data-mob-tab="mixer"]');
-      if (bothBtn) bothBtn.classList.toggle('hidden', !isSimple);
-      if (mixBtn) mixBtn.classList.toggle('hidden', !isMixer);
-      if (isSimple && mobileTab === 'mixer') setMobileTab('both');
-      else if (isMixer && mobileTab === 'both') setMobileTab('mixer');
-      else setMobileTab(mobileTab);
-    }
-
     try { localStorage.setItem('sonicforge_pl_mode_v1', playerMode); } catch (_) {}
     applyMixerState();
+    if (isMaster && window.MasterRack && typeof window.MasterRack.onShow === 'function') {
+      window.MasterRack.onShow();
+    }
   }
 
   // --- Customizable Keyboard Shortcuts ---
@@ -1619,21 +1753,85 @@ window.MusicPlayer = (function () {
     } catch (_) {}
 
     $('plModeSimpleBtn')?.addEventListener('click', () => setPlayerMode('simple'));
+    $('plModeMasterBtn')?.addEventListener('click', () => setPlayerMode('master'));
     $('plModeMixerBtn')?.addEventListener('click', () => setPlayerMode('mixer'));
     $('plModeProBtn')?.addEventListener('click', () => setPlayerMode('pro'));
 
-    $('plMobileNav')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-mob-tab]');
-      if (btn) setMobileTab(btn.getAttribute('data-mob-tab'));
+    // Sync Mode selector (Mesma Música / Mesma Lista / Independentes)
+    try {
+      const savedSync = localStorage.getItem('sonicforge_sync_mode_v3');
+      if (savedSync) setSyncMode(savedSync);
+      else setSyncMode('sync-track');
+    } catch (_) {
+      setSyncMode('sync-track');
+    }
+    $('plSyncModeSelect')?.addEventListener('change', (e) => {
+      setSyncMode(e.target.value);
+      notify(
+        e.target.value === 'sync-track'
+          ? 'Sincronizado: todos os players usam a mesma música.'
+          : e.target.value === 'sync-list'
+            ? 'Sincronizado: todos os players usam a mesma lista.'
+            : 'Modo independente: cada player pode usar sua própria lista.'
+      );
+    });
+    $('drawerSyncSelect')?.addEventListener('change', (e) => {
+      setSyncMode(e.target.value);
     });
 
-    $('plMobileFxToggle')?.addEventListener('click', (e) => {
-      const deck = $('plSimpleDeck');
-      if (!deck) return;
-      const open = deck.classList.toggle('mobile-fx-open');
-      e.currentTarget.setAttribute('aria-expanded', String(open));
-      e.currentTarget.textContent = open ? '⚙ Ocultar EQ & Efeitos ▴' : '⚙ EQ, Velocidade & Efeitos ▾';
+    // Quick Tool Icon Buttons inside Simple Player (Mobile/Tablet Hero)
+    document.querySelectorAll('[data-quick-tool]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tool = btn.getAttribute('data-quick-tool');
+        const layoutEl = $('playerLayout');
+        if (tool === 'master') {
+          if (layoutEl) layoutEl.setAttribute('data-mob-tab', 'master');
+          setPlayerMode('master');
+        } else if (tool === 'mixer') {
+          if (layoutEl) layoutEl.setAttribute('data-mob-tab', 'mixer');
+          setPlayerMode('mixer');
+        } else if (tool === 'dj') {
+          setPlayerMode('pro');
+        } else if (tool === 'list') {
+          if (layoutEl) layoutEl.setAttribute('data-mob-tab', 'list');
+          document.querySelectorAll('#plMobileNav .pl-mob-tab').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-mob-tab') === 'list');
+          });
+        } else if (tool === 'editor') {
+          document.getElementById('tabEditor')?.click();
+        } else if (tool === 'converter') {
+          document.getElementById('tabConverter')?.click();
+        }
+      });
     });
+
+    // Mobile Quick Section Switcher
+    const mobTabs = document.querySelectorAll('#plMobileNav .pl-mob-tab');
+    const layoutEl = $('playerLayout');
+    if (layoutEl && !layoutEl.getAttribute('data-mob-tab')) {
+      layoutEl.setAttribute('data-mob-tab', 'both');
+    }
+    mobTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-mob-tab');
+        mobTabs.forEach((b) => b.classList.toggle('active', b === btn));
+        if (layoutEl) layoutEl.setAttribute('data-mob-tab', tab);
+        if (tab === 'master') setPlayerMode('master');
+        else if (tab === 'mixer') setPlayerMode('mixer');
+        else if (tab === 'deck' || tab === 'both') {
+          if (playerMode === 'mixer' || playerMode === 'master') setPlayerMode('simple');
+        }
+      });
+    });
+
+    const fxToggleBtn = $('plMobileFxToggle');
+    if (fxToggleBtn && $('plSimpleDeck')) {
+      fxToggleBtn.addEventListener('click', () => {
+        const open = $('plSimpleDeck').classList.toggle('mobile-fx-open');
+        fxToggleBtn.setAttribute('aria-expanded', String(open));
+        fxToggleBtn.textContent = open ? '▾ Ocultar Controles & Efeitos' : '⚙ Equalizador, Volume & Efeitos Ao Vivo';
+      });
+    }
 
     $('plShortcutsToggle')?.addEventListener('click', () => {
       shortcutsEnabled = !shortcutsEnabled;
@@ -2044,7 +2242,7 @@ window.MusicPlayer = (function () {
         case 'repeat': $('plBtnRepeat')?.click(); break;
         case 'shuffle': $('plBtnShuffle')?.click(); break;
         case 'toggleProMode': {
-          const order = ['simple', 'mixer', 'pro'];
+          const order = ['simple', 'master', 'mixer', 'pro'];
           setPlayerMode(order[(order.indexOf(playerMode) + 1) % order.length]);
           break;
         }
@@ -2227,6 +2425,22 @@ window.MusicPlayer = (function () {
     drawVisualizerFrame,
     addToActivePlaylist,
     createPlaylistWithFiles,
-    askPlaylistName
+    askPlaylistName,
+    ensureAudioPipeline,
+    getAudioNodes: () => ({
+      ctx: playerCtx,
+      analyser,
+      masterGain: mixerNodes?.masterGain,
+      masterLimiter: mixerNodes?.masterLimiter,
+      masterAnalyserL: mixerNodes?.masterAnalyserL,
+      masterAnalyserR: mixerNodes?.masterAnalyserR,
+      eqLow,
+      eqMid,
+      eqHigh,
+      fxNodes
+    }),
+    setPlayerMode,
+    setSyncMode,
+    getSyncMode: () => syncMode
   };
 })();

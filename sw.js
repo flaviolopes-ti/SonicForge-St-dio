@@ -1,15 +1,20 @@
-const CACHE_NAME = 'sonicforge-pro-v2.0';
+const CACHE_NAME = 'sonicforge-pro-v3.3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './themes-v3.css',
   './lame.min.js',
   './encoders.js',
   './dsp.js',
   './dj-console.js',
   './player.js',
+  './master-rack.js',
+  './pwa-device.js',
   './app.js',
   './manifest.json',
+  './manifest-windows.json',
+  './manifest-mobile.json',
   './icon.png'
 ];
 

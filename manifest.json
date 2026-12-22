@@ -1,11 +1,14 @@
 {
-  "name": "SonicForge PRO — Bragança",
+  "name": "SonicForge PRO 3.0 — Bragança",
   "short_name": "SonicForge",
-  "description": "Player, Editor e Conversor de Áudio Profissional Offline — Por Flávio Lopes (Bragança)",
+  "description": "Player, Master Rack EQ, Editor e Conversor de Áudio Profissional Offline — Por Flávio Lopes (Bragança)",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0d1017",
-  "theme_color": "#0d1017",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#111116",
+  "theme_color": "#111116",
+  "categories": ["music", "multimedia"],
   "icons": [
     {
       "src": "icon.png",
