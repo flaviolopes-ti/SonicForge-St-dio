@@ -1253,7 +1253,7 @@
               <input type="file" id="plFolderInput" webkitdirectory directory multiple hidden>
               <details class="sf-dropdown">
                 <summary class="btn btn-secondary">Listas ▾</summary>
-                <div class="sf-dropdown-menu">
+                <div class="sf-dropdown-menu sf-dd-right">
                   <button class="sf-dd-item" id="plBtnNewList" type="button">+ Nova Lista</button>
                   <button class="sf-dd-item" id="plBtnRenameList" type="button">Renomear Lista</button>
                   <button class="sf-dd-item" id="plBtnDeleteList" type="button">Excluir Lista</button>
@@ -1277,6 +1277,12 @@
                 <button class="sf-dd-item sf-dd-danger" id="plBtnClearList" type="button">Limpar Lista</button>
               </div>
             </details>
+          </div>
+
+          <!-- Folder Scan / Loading Progress Indicator -->
+          <div class="pl-scan-status hidden" id="plScanStatus" role="status" aria-live="polite">
+            <span class="pl-scan-spinner" aria-hidden="true"></span>
+            <span class="pl-scan-text" id="plScanText">Verificando pasta...</span>
           </div>
 
           <div class="playlist-table-wrap">

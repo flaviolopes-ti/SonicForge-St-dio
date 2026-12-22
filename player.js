@@ -995,12 +995,34 @@ window.MusicPlayer = (function () {
       renderPlaylistTable();
       updateDeckButtons();
 
-      // Restore last active track in Deck A (paused & ready)
-      if (meta.currentTrackId) {
+      // Restore last active track in Deck A + seek position + auto-resume if it was playing
+      let savedSession = null;
+      try {
+        savedSession = JSON.parse(localStorage.getItem('sonicforge_playback_session_v3') || 'null');
+      } catch (_) {}
+
+      const targetTrackId = (savedSession && savedSession.currentTrackId) || meta.currentTrackId;
+      if (targetTrackId) {
         for (const l of playlists) {
-          const found = l.tracks.find((tr) => tr.id === meta.currentTrackId);
+          const found = l.tracks.find((tr) => tr.id === targetTrackId);
           if (found) {
             loadTrackToDeckA(found, false);
+            if (savedSession && savedSession.currentTime > 0 && audioEl) {
+              const applySeek = () => {
+                try {
+                  if (isFinite(audioEl.duration) && savedSession.currentTime < audioEl.duration) {
+                    audioEl.currentTime = savedSession.currentTime;
+                  }
+                } catch (_) {}
+                if (savedSession.wasPlaying) {
+                  audioEl.play().catch(() => {
+                    notify('Clique em Play para retomar a reprodução.');
+                  });
+                }
+              };
+              if (audioEl.readyState >= 1) applySeek();
+              else audioEl.addEventListener('loadedmetadata', applySeek, { once: true });
+            }
             break;
           }
         }
@@ -1011,10 +1033,38 @@ window.MusicPlayer = (function () {
     } catch (_) {}
   }
 
+  function setScanStatus(visible, text) {
+    const box = $('plScanStatus');
+    const lbl = $('plScanText');
+    if (!box) return;
+    box.classList.toggle('hidden', !visible);
+    if (lbl && text) lbl.textContent = text;
+  }
+
+  function savePlaybackSession() {
+    try {
+      const state = {
+        currentTrackId,
+        currentTime: audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0,
+        wasPlaying: !!(audioEl && !audioEl.paused && !audioEl.ended),
+        playerMode,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem('sonicforge_playback_session_v3', JSON.stringify(state));
+    } catch (_) {}
+  }
+
   async function addFiles(fileList) {
     const list = getActiveList();
     const candidates = Array.from(fileList).filter(isAudioFile);
+    if (!candidates.length) {
+      setScanStatus(false);
+      notify('Nenhum arquivo de áudio encontrado.');
+      return;
+    }
+
     let added = 0;
+    setScanStatus(true, `Carregando 0 de ${candidates.length} música(s)...`);
 
     const CONCURRENCY = 6;
     for (let i = 0; i < candidates.length; i += CONCURRENCY) {
@@ -1040,14 +1090,15 @@ window.MusicPlayer = (function () {
       }));
       list.tracks.push(...tracks);
       added += tracks.length;
+      setScanStatus(true, `Salvando biblioteca: ${added} de ${candidates.length} música(s)...`);
     }
 
     list.tracks.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
     renderPlaylistTable();
     updateDeckButtons();
     persistLibraryMeta();
+    setScanStatus(false);
     if (added > 0) notify(`${added} música(s) adicionada(s) e salva(s) em "${list.name}"`);
-    else notify('Nenhum arquivo de áudio encontrado.');
   }
 
   async function collectFilesFromDirHandle(dirHandle, outFiles) {
@@ -1083,9 +1134,10 @@ window.MusicPlayer = (function () {
     if (location.protocol !== 'file:' && typeof window.showDirectoryPicker === 'function') {
       try {
         const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
-        notify('Varrendo pasta e subpastas...');
+        setScanStatus(true, 'Varrendo pasta e subpastas em busca de áudios...');
         const found = [];
         await collectFilesFromDirHandle(dirHandle, found);
+        setScanStatus(true, `${found.length} áudio(s) encontrado(s). Carregando...`);
         await addFiles(found);
         return;
       } catch (err) {
@@ -1139,8 +1191,8 @@ window.MusicPlayer = (function () {
           <div class="pl-row-actions">
             <button class="icon-btn-sm" data-act="up" data-id="${t.id}" title="Mover para cima">▲</button>
             <button class="icon-btn-sm" data-act="down" data-id="${t.id}" title="Mover para baixo">▼</button>
-            <button class="tool-btn" data-act="deckA" data-id="${t.id}" title="Carregar no Deck A (Mesa DJ)">A</button>
-            <button class="tool-btn" data-act="deckB" data-id="${t.id}" title="Carregar no Deck B (Mesa DJ)">B</button>
+            <button class="tool-btn" data-act="deckA" data-id="${t.id}" title="Carregar no Canal A (Mesa de Som Pro)">A</button>
+            <button class="tool-btn" data-act="deckB" data-id="${t.id}" title="Carregar no Canal B (Mesa de Som Pro)">B</button>
             <button class="tool-btn" data-act="edit" data-id="${t.id}" title="Abrir no Editor de Áudio">Editar</button>
             <button class="icon-btn-sm" data-act="del" data-id="${t.id}" title="Remover da lista">✕</button>
           </div>
@@ -1443,9 +1495,9 @@ window.MusicPlayer = (function () {
         } else if (act === 'deckA') {
           const t = list.tracks.find(x => x.id === id);
           if (t) {
-            if (playerMode !== 'pro') setPlayerMode('pro');
+            if (playerMode === 'simple' || playerMode === 'master') setPlayerMode('mixer');
             loadTrackToDeckA(t, false);
-            notify(`Deck A carregado: ${t.title}`);
+            notify(`Canal A carregado na ${playerMode === 'pro' ? 'Mesa DJ Pro' : 'Mesa de Som Pro'}: ${t.title}`);
           }
         } else if (act === 'deckB') {
           const t = list.tracks.find(x => x.id === id);
@@ -1517,6 +1569,10 @@ window.MusicPlayer = (function () {
     renderPlaylistTable();
     updateDeckButtons();
     startVisualizer();
+    // Save playback progress regularly & right before page reload / close
+    setInterval(savePlaybackSession, 1200);
+    window.addEventListener('beforeunload', savePlaybackSession);
+    window.addEventListener('pagehide', savePlaybackSession);
     restoreLibraryFromIDB();
   }
 
@@ -1646,7 +1702,7 @@ window.MusicPlayer = (function () {
 
   function loadTrackToDeckB(track) {
     if (!track) return;
-    if (playerMode === 'simple') setPlayerMode('mixer');
+    if (playerMode === 'simple' || playerMode === 'master') setPlayerMode('mixer');
     ensureAudioPipeline();
     deckBTrack = track;
     audioElB.src = track.url;

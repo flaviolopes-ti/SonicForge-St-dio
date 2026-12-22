@@ -285,6 +285,19 @@ const SonicForgePlatform = (() => {
     });
 
     // Single source of truth to keep Bottom Nav, Drawer & Top Tabs synchronized
+    // AND persist the active view across page reloads (F5 / refresh)
+    const NAV_STATE_KEY = 'sonicforge_nav_state_v3';
+    const saveNavState = (mainTab, plMode, mobTab) => {
+      try {
+        const cur = JSON.parse(localStorage.getItem(NAV_STATE_KEY) || '{}');
+        localStorage.setItem(NAV_STATE_KEY, JSON.stringify({
+          mainTab: mainTab || cur.mainTab || 'player',
+          plMode: plMode || cur.plMode || 'simple',
+          mobTab: mobTab || cur.mobTab || 'both'
+        }));
+      } catch (_) {}
+    };
+
     const syncNavHighlight = (dest) => {
       const bottomKey = (dest === 'simple' || dest === 'mixer' || dest === 'player')
         ? 'player'
@@ -298,6 +311,10 @@ const SonicForgePlatform = (() => {
         const d = b.getAttribute('data-drawer-nav');
         b.classList.toggle('active', d === dest || (dest === 'player' && d === 'simple') || (dest === 'dj' && d === 'pro'));
       });
+      if (dest === 'editor' || dest === 'converter') saveNavState(dest);
+      else if (dest === 'player') saveNavState('player');
+      else if (['simple', 'master', 'mixer', 'pro'].includes(dest)) saveNavState('player', dest);
+      else if (dest === 'dj') saveNavState('player', 'pro');
     };
 
     // Slide-Over Navigation Drawer
@@ -386,7 +403,37 @@ const SonicForgePlatform = (() => {
         if (tool !== 'list') syncNavHighlight(tool);
       });
     });
-    syncNavHighlight('simple');
+    // Restore last active screen/mode on reload (or default to simple)
+    let restoredOnInit = false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hasUrlParam = params.has('mode') || params.has('pl');
+      if (!hasUrlParam) {
+        const saved = JSON.parse(localStorage.getItem(NAV_STATE_KEY) || 'null');
+        if (saved && saved.mainTab) {
+          restoredOnInit = true;
+          setTimeout(() => {
+            if (saved.mainTab === 'editor') {
+              document.getElementById('tabEditor')?.click();
+            } else if (saved.mainTab === 'converter') {
+              document.getElementById('tabConverter')?.click();
+            } else {
+              document.getElementById('tabPlayer')?.click();
+              const targetMode = ['simple', 'master', 'mixer', 'pro'].includes(saved.plMode) ? saved.plMode : 'simple';
+              if (window.MusicPlayer && typeof window.MusicPlayer.setPlayerMode === 'function') {
+                window.MusicPlayer.setPlayerMode(targetMode);
+              }
+              syncNavHighlight(targetMode);
+              const layoutEl = document.getElementById('playerLayout');
+              if (layoutEl && saved.mobTab) {
+                layoutEl.setAttribute('data-mob-tab', saved.mobTab);
+              }
+            }
+          }, 90);
+        }
+      }
+    } catch (_) {}
+    if (!restoredOnInit) syncNavHighlight('simple');
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
