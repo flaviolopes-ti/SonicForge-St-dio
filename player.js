@@ -711,6 +711,7 @@ window.MusicPlayer = (function () {
 
     updateDeckButtons();
     renderPlaylistTable();
+    persistLibraryMeta();
     if (window.DJConsole) window.DJConsole.onTrackLoaded('A', track);
   }
 
@@ -828,6 +829,188 @@ window.MusicPlayer = (function () {
     };
   }
 
+  // --- Persistent Offline Library Storage (IndexedDB — Web, Android & Windows) ---
+  const IDB_NAME = 'sonicforge_library_v3';
+  const IDB_VER = 1;
+  let idbInstance = null;
+
+  function openLibraryDB() {
+    if (idbInstance) return Promise.resolve(idbInstance);
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VER);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+          if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+        };
+        req.onsuccess = (e) => {
+          idbInstance = e.target.result;
+          resolve(idbInstance);
+        };
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function saveTrackBlob(trackId, item) {
+    const db = await openLibraryDB();
+    if (!db) return;
+    try {
+      let blob = null;
+      if (item instanceof Blob) {
+        blob = item;
+      } else if (item && typeof item.arrayBuffer === 'function') {
+        const ab = await item.arrayBuffer();
+        blob = new Blob([ab], { type: item.type || 'audio/mpeg' });
+      }
+      if (!blob) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').put(blob, trackId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (err) {
+      if (err && err.name === 'QuotaExceededError') {
+        notify('Espaço local quase cheio: algumas músicas podem não ficar salvas.');
+      }
+    }
+  }
+
+  async function deleteTrackBlobs(trackIds) {
+    if (!trackIds || !trackIds.length) return;
+    const db = await openLibraryDB();
+    if (!db) return;
+    try {
+      await new Promise((resolve) => {
+        const tx = db.transaction('blobs', 'readwrite');
+        const store = tx.objectStore('blobs');
+        trackIds.forEach((id) => store.delete(id));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  async function persistLibraryMeta() {
+    const db = await openLibraryDB();
+    if (!db) return;
+    try {
+      const serialized = {
+        activeListId,
+        currentTrackId,
+        modeListMap,
+        playlists: playlists.map((l) => ({
+          id: l.id,
+          name: l.name,
+          tracks: l.tracks.map((t) => ({
+            id: t.id,
+            title: t.title,
+            ext: t.ext,
+            duration: t.duration || 0,
+            name: (t.file && t.file.name) || `${t.title}.${t.ext}`,
+            type: (t.file && t.file.type) || 'audio/mpeg',
+            size: (t.file && t.file.size) || 0,
+            nativeUrl: (t.file && t.file.path && typeof t.url === 'string' && t.url.startsWith('file://')) ? t.url : '',
+            path: (t.file && t.file.path) || ''
+          }))
+        }))
+      };
+      await new Promise((resolve) => {
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put(serialized, 'library');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  async function restoreLibraryFromIDB() {
+    const db = await openLibraryDB();
+    if (!db) return;
+    try {
+      const meta = await new Promise((resolve) => {
+        const tx = db.transaction('meta', 'readonly');
+        const req = tx.objectStore('meta').get('library');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+      if (!meta || !Array.isArray(meta.playlists) || !meta.playlists.length) return;
+
+      const restoredLists = [];
+      let totalRestored = 0;
+
+      for (const l of meta.playlists) {
+        const restoredTracks = [];
+        for (const t of (l.tracks || [])) {
+          let url = '';
+          let fileObj = null;
+
+          // Load audio Blob from IndexedDB
+          const blob = await new Promise((resolve) => {
+            const tx = db.transaction('blobs', 'readonly');
+            const req = tx.objectStore('blobs').get(t.id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+
+          if (blob instanceof Blob) {
+            url = URL.createObjectURL(blob);
+            try {
+              fileObj = new File([blob], t.name || `${t.title}.${t.ext}`, { type: t.type || blob.type || 'audio/mpeg' });
+            } catch (_) {
+              fileObj = Object.assign(blob, { name: t.name || `${t.title}.${t.ext}` });
+            }
+          } else if (t.nativeUrl && window.sonicforgeDesktop) {
+            url = t.nativeUrl;
+            fileObj = toTrackFileWrapper({ name: t.name, type: t.type, size: t.size, path: t.path, url: t.nativeUrl });
+          }
+
+          if (url && fileObj) {
+            restoredTracks.push({
+              id: t.id,
+              file: fileObj,
+              url,
+              title: t.title,
+              ext: t.ext,
+              duration: t.duration || 0
+            });
+            totalRestored++;
+          }
+        }
+        restoredLists.push({ id: l.id, name: l.name, tracks: restoredTracks });
+      }
+
+      if (!restoredLists.length) return;
+      playlists = restoredLists;
+      activeListId = playlists.some((l) => l.id === meta.activeListId) ? meta.activeListId : playlists[0].id;
+      if (meta.modeListMap && typeof meta.modeListMap === 'object') {
+        modeListMap = { ...modeListMap, ...meta.modeListMap };
+      }
+      renderListSelector();
+      renderPlaylistTable();
+      updateDeckButtons();
+
+      // Restore last active track in Deck A (paused & ready)
+      if (meta.currentTrackId) {
+        for (const l of playlists) {
+          const found = l.tracks.find((tr) => tr.id === meta.currentTrackId);
+          if (found) {
+            loadTrackToDeckA(found, false);
+            break;
+          }
+        }
+      }
+      if (totalRestored > 0) {
+        notify(`${totalRestored} música(s) restaurada(s) da biblioteca salva.`);
+      }
+    } catch (_) {}
+  }
+
   async function addFiles(fileList) {
     const list = getActiveList();
     const candidates = Array.from(fileList).filter(isAudioFile);
@@ -843,8 +1026,11 @@ window.MusicPlayer = (function () {
         const ext = extMatch ? extMatch[1].toLowerCase() : 'audio';
         const title = item.name.replace(/\.[^/.]+$/, '');
         const duration = await probeDuration(url);
+        const id = 'trk_' + Math.random().toString(36).slice(2, 10);
+        // Save binary audio offline so playlists persist on Web, Android & Windows
+        await saveTrackBlob(id, item);
         return {
-          id: 'trk_' + Math.random().toString(36).slice(2, 10),
+          id,
           file: toTrackFileWrapper(item),
           url,
           title,
@@ -859,7 +1045,8 @@ window.MusicPlayer = (function () {
     list.tracks.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
     renderPlaylistTable();
     updateDeckButtons();
-    if (added > 0) notify(`${added} música(s) adicionada(s) à "${list.name}"`);
+    persistLibraryMeta();
+    if (added > 0) notify(`${added} música(s) adicionada(s) e salva(s) em "${list.name}"`);
     else notify('Nenhum arquivo de áudio encontrado.');
   }
 
@@ -974,6 +1161,7 @@ window.MusicPlayer = (function () {
     const [item] = list.tracks.splice(idx, 1);
     list.tracks.splice(target, 0, item);
     renderPlaylistTable();
+    persistLibraryMeta();
   }
 
   function exportM3U() {
@@ -1146,6 +1334,7 @@ window.MusicPlayer = (function () {
       }
       renderPlaylistTable();
       updateDeckButtons();
+      persistLibraryMeta();
     });
 
     $('plBtnNewList').addEventListener('click', async () => {
@@ -1160,6 +1349,7 @@ window.MusicPlayer = (function () {
       }
       renderPlaylistTable();
       updateDeckButtons();
+      persistLibraryMeta();
     });
 
     $('plBtnRenameList').addEventListener('click', async () => {
@@ -1168,16 +1358,20 @@ window.MusicPlayer = (function () {
       if (!name || !name.trim()) return;
       list.name = name.trim();
       renderListSelector();
+      persistLibraryMeta();
     });
 
     $('plBtnDeleteList').addEventListener('click', () => {
       if (playlists.length <= 1) return;
       const list = getActiveList();
+      const removedIds = list.tracks.map(t => t.id);
       list.tracks.forEach(t => URL.revokeObjectURL(t.url));
       playlists = playlists.filter(l => l.id !== activeListId);
       activeListId = playlists[0].id;
+      deleteTrackBlobs(removedIds);
       renderPlaylistTable();
       updateDeckButtons();
+      persistLibraryMeta();
     });
 
     $('plSearch').addEventListener('input', (e) => {
@@ -1188,12 +1382,14 @@ window.MusicPlayer = (function () {
     $('plBtnSortName').addEventListener('click', () => {
       getActiveList().tracks.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
       renderPlaylistTable();
+      persistLibraryMeta();
       notify('Lista ordenada em ordem alfabética (A-Z)');
     });
 
     $('plBtnSortDur').addEventListener('click', () => {
       getActiveList().tracks.sort((a, b) => (a.duration || 0) - (b.duration || 0));
       renderPlaylistTable();
+      persistLibraryMeta();
     });
 
     $('plBtnShuffleOrder').addEventListener('click', () => {
@@ -1203,16 +1399,20 @@ window.MusicPlayer = (function () {
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       renderPlaylistTable();
+      persistLibraryMeta();
     });
 
     $('plBtnClearList').addEventListener('click', () => {
       const list = getActiveList();
+      const removedIds = list.tracks.map(t => t.id);
       list.tracks.forEach(t => URL.revokeObjectURL(t.url));
       list.tracks = [];
+      deleteTrackBlobs(removedIds);
       stopPlayer();
       currentTrackId = null;
       renderPlaylistTable();
       updateDeckButtons();
+      persistLibraryMeta();
     });
 
     $('plBtnExportM3U').addEventListener('click', exportM3U);
@@ -1232,9 +1432,11 @@ window.MusicPlayer = (function () {
           const t = list.tracks.find(x => x.id === id);
           if (t) URL.revokeObjectURL(t.url);
           list.tracks = list.tracks.filter(x => x.id !== id);
+          deleteTrackBlobs([id]);
           if (currentTrackId === id) { stopPlayer(); currentTrackId = null; }
           renderPlaylistTable();
           updateDeckButtons();
+          persistLibraryMeta();
         } else if (act === 'edit') {
           const t = list.tracks.find(x => x.id === id);
           if (t && onOpenInEditor) onOpenInEditor(t.file);
@@ -1308,12 +1510,14 @@ window.MusicPlayer = (function () {
         const [moved] = tracks.splice(fromIdx, 1);
         tracks.splice(toIdx, 0, moved);
         renderPlaylistTable();
+        persistLibraryMeta();
       }
     });
 
     renderPlaylistTable();
     updateDeckButtons();
     startVisualizer();
+    restoreLibraryFromIDB();
   }
 
   // =========================================================================
