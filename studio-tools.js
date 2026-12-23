@@ -14,10 +14,6 @@ window.StudioTools = (() => {
   let id3File = null;
   let id3CoverBytes = null;
   let id3CoverMime = 'image/jpeg';
-  let denoiseFile = null;
-  let denoiseOrigBuf = null;
-  let denoiseCleanBuf = null;
-  let previewSrc = null;
   let previewCtx = null;
 
   function showToast(msg) {
@@ -47,13 +43,6 @@ window.StudioTools = (() => {
     }
     if (previewCtx.state === 'suspended') previewCtx.resume().catch(() => {});
     return previewCtx;
-  }
-
-  function stopPreview() {
-    if (previewSrc) {
-      try { previewSrc.stop(); } catch (_) {}
-      previewSrc = null;
-    }
   }
 
   async function decodeFileToAudioBuffer(file) {
@@ -360,173 +349,20 @@ window.StudioTools = (() => {
   }
 
   // =========================================================================
-  // 3) NOISE REDUCTION & SMART AUTO-DENOISE
-  // =========================================================================
-  async function handleDenoiseSelect(file) {
-    if (!file) return;
-    denoiseFile = file;
-    denoiseCleanBuf = null;
-    if ($('stDnStatus')) $('stDnStatus').textContent = 'Analisando arquivo de áudio...';
-    try {
-      denoiseOrigBuf = await decodeFileToAudioBuffer(file);
-      if ($('stDnStatus')) {
-        $('stDnStatus').textContent = `Pronto: ${file.name} (${denoiseOrigBuf.duration.toFixed(1)}s • ${denoiseOrigBuf.sampleRate} Hz)`;
-      }
-      if ($('stDnProcessBtn')) $('stDnProcessBtn').disabled = false;
-      if ($('stDnPlayOrigBtn')) $('stDnPlayOrigBtn').disabled = false;
-      if ($('stDnPlayCleanBtn')) $('stDnPlayCleanBtn').disabled = true;
-      if ($('stDnExportBtn')) $('stDnExportBtn').disabled = true;
-      if ($('stDnSendPlaylistBtn')) $('stDnSendPlaylistBtn').disabled = true;
-    } catch (_) {
-      if ($('stDnStatus')) $('stDnStatus').textContent = 'Erro ao decodificar arquivo de áudio.';
-      showToast('Erro ao carregar áudio para remoção de ruído.');
-    }
-  }
-
-  async function processDenoise() {
-    if (!denoiseOrigBuf) return;
-    const smart = $('stDnSmart')?.checked;
-    const rmHiss = $('stDnHiss')?.checked;
-    const rmHum60 = $('stDnHum60')?.checked;
-    const rmHum50 = $('stDnHum50')?.checked;
-    const rmRumble = $('stDnRumble')?.checked;
-    const rmGate = $('stDnGate')?.checked;
-    const strength = Math.max(0.05, Math.min(1, (parseFloat($('stDnStrength')?.value) || 60) / 100));
-
-    if ($('stDnStatus')) $('stDnStatus').textContent = 'Processando filtros e limpeza de ruído...';
-    await new Promise(r => setTimeout(r, 20));
-
-    const sr = denoiseOrigBuf.sampleRate;
-    const ch = denoiseOrigBuf.numberOfChannels;
-    const len = denoiseOrigBuf.length;
-
-    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const off = new OfflineCtx(ch, len, sr);
-    const src = off.createBufferSource();
-    src.buffer = denoiseOrigBuf;
-    let node = src;
-
-    // 1) Rumble / Wind / Low Mic Thump (High-pass)
-    if (rmRumble || smart) {
-      const hp = off.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = rmRumble ? (75 + strength * 60) : (60 + strength * 28);
-      hp.Q.value = 0.707;
-      node.connect(hp);
-      node = hp;
-    }
-
-    // 2) Hum 60 Hz + harmonics (Brasil / Américas)
-    if (rmHum60) {
-      for (const f of [60, 120, 180, 240]) {
-        const notch = off.createBiquadFilter();
-        notch.type = 'notch';
-        notch.frequency.value = f;
-        notch.Q.value = Math.max(4, 14 - strength * 8);
-        node.connect(notch);
-        node = notch;
-      }
-    }
-
-    // 3) Hum 50 Hz + harmonics (Europa)
-    if (rmHum50) {
-      for (const f of [50, 100, 150, 200]) {
-        const notch = off.createBiquadFilter();
-        notch.type = 'notch';
-        notch.frequency.value = f;
-        notch.Q.value = Math.max(4, 14 - strength * 8);
-        node.connect(notch);
-        node = notch;
-      }
-    }
-
-    // 4) Hiss / Static / Tape noise (gentle high-shelf + adaptive low-pass)
-    if (rmHiss || smart) {
-      const hs = off.createBiquadFilter();
-      hs.type = 'highshelf';
-      hs.frequency.value = rmHiss ? (4800 - strength * 1200) : 6400;
-      hs.gain.value = -(rmHiss ? (6 + strength * 14) : (3 + strength * 6));
-      node.connect(hs);
-      node = hs;
-    }
-
-    node.connect(off.destination);
-    src.start(0);
-    const rendered = await off.startRendering();
-
-    // 5) Smart Adaptive Noise Gate / Floor Reduction
-    if (rmGate || smart) {
-      const winSize = Math.max(256, Math.floor(sr * 0.02)); // 20 ms
-      for (let c = 0; c < rendered.numberOfChannels; c++) {
-        const data = rendered.getChannelData(c);
-        const energies = [];
-        for (let i = 0; i < data.length; i += winSize) {
-          let sum = 0;
-          const end = Math.min(data.length, i + winSize);
-          for (let j = i; j < end; j++) sum += data[j] * data[j];
-          energies.push(Math.sqrt(sum / Math.max(1, end - i)));
-        }
-        const sorted = energies.slice().sort((a, b) => a - b);
-        const floor = sorted[Math.floor(sorted.length * 0.15)] || 0.004;
-        const threshold = Math.max(0.002, floor * (smart ? (1.4 + strength * 1.8) : (1.8 + strength * 2.5)));
-        const minGain = 1 - Math.min(0.92, strength * (rmGate ? 0.9 : 0.72));
-
-        let env = 1;
-        for (let i = 0; i < data.length; i++) {
-          const wIdx = Math.min(energies.length - 1, Math.floor(i / winSize));
-          const target = energies[wIdx] < threshold ? minGain : 1;
-          env += (target - env) * 0.012;
-          data[i] *= env;
-        }
-      }
-    }
-
-    denoiseCleanBuf = rendered;
-    if ($('stDnStatus')) $('stDnStatus').textContent = 'Limpeza concluída! Ouça Antes vs Depois ou exporte.';
-    if ($('stDnPlayCleanBtn')) $('stDnPlayCleanBtn').disabled = false;
-    if ($('stDnExportBtn')) $('stDnExportBtn').disabled = false;
-    if ($('stDnSendPlaylistBtn')) $('stDnSendPlaylistBtn').disabled = false;
-    showToast('Remoção de ruído concluída!');
-  }
-
-  function playBufferPreview(buf) {
-    stopPreview();
-    if (!buf) return;
-    const ctx = getAudioCtx();
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    src.start(0);
-    previewSrc = src;
-  }
-
-  async function exportDenoised(sendToPlaylist) {
-    if (!denoiseCleanBuf || !denoiseFile) return;
-    const fmt = $('stDnFormat')?.value || 'mp3';
-    if ($('stDnStatus')) $('stDnStatus').textContent = `Codificando áudio limpo (${fmt.toUpperCase()})...`;
-    try {
-      const { blob, ext } = await encodeAudioBuffer(denoiseCleanBuf, fmt, 192);
-      const base = denoiseFile.name.replace(/\.[^/.]+$/, '');
-      const outName = `${base}_sem_ruido.${ext}`;
-      if (sendToPlaylist && window.MusicPlayer && window.MusicPlayer.addToActivePlaylist) {
-        await window.MusicPlayer.addToActivePlaylist([new File([blob], outName, { type: blob.type || 'audio/mpeg' })]);
-        if ($('stDnStatus')) $('stDnStatus').textContent = `Enviado para playlist: ${outName}`;
-        showToast(`Áudio limpo enviado para playlist!`);
-      } else {
-        downloadBlob(blob, outName);
-        if ($('stDnStatus')) $('stDnStatus').textContent = `Exportado: ${outName}`;
-        showToast(`Áudio limpo salvo: ${outName}`);
-      }
-    } catch (err) {
-      if ($('stDnStatus')) $('stDnStatus').textContent = `Erro ao exportar: ${err?.message || err}`;
-      showToast('Erro ao exportar áudio limpo.');
-    }
-  }
-
-  // =========================================================================
-  // INIT & BINDINGS
+  // INIT & BINDINGS (Video Extractor Modal + ID3v2.3 Metadata Editor)
   // =========================================================================
   function bindEvents() {
+    // Video Extractor Modal open/close (triggered from Conversor em Lote)
+    const videoModal = $('videoExtractModal');
+    const openVideoModal = () => videoModal?.classList.remove('hidden');
+    const closeVideoModal = () => videoModal?.classList.add('hidden');
+    $('batchBtnExtractVideo')?.addEventListener('click', openVideoModal);
+    $('btnCloseVideoModal')?.addEventListener('click', closeVideoModal);
+    $('btnCancelVideoModal')?.addEventListener('click', closeVideoModal);
+    videoModal?.addEventListener('click', (e) => {
+      if (e.target === videoModal) closeVideoModal();
+    });
+
     // Video Extractor
     $('stVidFileInput')?.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) handleVideoSelect(e.target.files[0]);
@@ -554,21 +390,6 @@ window.StudioTools = (() => {
     });
     $('stId3SaveBtn')?.addEventListener('click', () => saveId3Tags(false));
     $('stId3SendPlaylistBtn')?.addEventListener('click', () => saveId3Tags(true));
-
-    // Denoise
-    $('stDnFileInput')?.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) handleDenoiseSelect(e.target.files[0]);
-      e.target.value = '';
-    });
-    $('stDnStrength')?.addEventListener('input', (e) => {
-      if ($('stDnStrengthVal')) $('stDnStrengthVal').textContent = `${e.target.value}%`;
-    });
-    $('stDnProcessBtn')?.addEventListener('click', processDenoise);
-    $('stDnPlayOrigBtn')?.addEventListener('click', () => playBufferPreview(denoiseOrigBuf));
-    $('stDnPlayCleanBtn')?.addEventListener('click', () => playBufferPreview(denoiseCleanBuf));
-    $('stDnStopBtn')?.addEventListener('click', stopPreview);
-    $('stDnExportBtn')?.addEventListener('click', () => exportDenoised(false));
-    $('stDnSendPlaylistBtn')?.addEventListener('click', () => exportDenoised(true));
   }
 
   function init() {

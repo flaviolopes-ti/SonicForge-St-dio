@@ -1010,12 +1010,12 @@ window.DJConsole = (function () {
     }
   }
 
-  // --- 3 Viable DJ Layouts Switcher ---
-  let currentLayout = 'classic'; // 'classic' | 'split' | 'performance'
+  // --- 2 Viable DJ Layouts Switcher ---
+  let currentLayout = 'classic'; // 'classic' | 'split'
   let playlistHidden = false;
 
   function setDjLayout(layout) {
-    currentLayout = ['classic', 'split', 'performance'].includes(layout) ? layout : 'classic';
+    currentLayout = ['classic', 'split'].includes(layout) ? layout : 'classic';
     const playerLayout = $('playerLayout');
     const mixerPanel = $('plProMixerPanel');
     if (playerLayout) playerLayout.setAttribute('data-dj-layout', currentLayout);

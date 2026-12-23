@@ -26,6 +26,7 @@ window.MusicPlayer = (function () {
   let selectedTrackId = null;
   let shuffleOn = false;
   let repeatMode = 'off'; // 'off' | 'all' | 'one'
+  let playOrderMode = 'sequence'; // 'sequence' | 'shuffle' | 'single-stop'
   let isMuted = false;
   let lastVolume = 0.85;
   let searchQuery = '';
@@ -725,6 +726,11 @@ window.MusicPlayer = (function () {
       audioEl.play();
       return;
     }
+    if (playOrderMode === 'single-stop') {
+      stopPlayer();
+      notify('Faixa finalizada — aguardando escolha da próxima música.');
+      return;
+    }
     playNext(true);
   }
 
@@ -732,7 +738,7 @@ window.MusicPlayer = (function () {
     const list = getActiveList();
     if (!list.tracks.length) return;
 
-    if (shuffleOn && list.tracks.length > 1) {
+    if ((shuffleOn || playOrderMode === 'shuffle') && list.tracks.length > 1) {
       let nextIdx;
       const curIdx = list.tracks.findIndex(t => t.id === currentTrackId);
       do {
@@ -1490,6 +1496,33 @@ window.MusicPlayer = (function () {
     });
 
     $('plBtnExportM3U').addEventListener('click', exportM3U);
+
+    // Play Order Selector (Sequência / Aleatório / Toca e Para)
+    const orderSel = $('plPlayOrderSelect');
+    if (orderSel) {
+      try {
+        const savedOrder = localStorage.getItem('sonicforge_play_order_v3');
+        if (['sequence', 'shuffle', 'single-stop'].includes(savedOrder)) {
+          playOrderMode = savedOrder;
+          orderSel.value = savedOrder;
+          shuffleOn = (savedOrder === 'shuffle');
+        }
+      } catch (_) {}
+      orderSel.addEventListener('change', (e) => {
+        playOrderMode = e.target.value;
+        shuffleOn = (playOrderMode === 'shuffle');
+        try { localStorage.setItem('sonicforge_play_order_v3', playOrderMode); } catch (_) {}
+        const shBtn = $('plBtnShuffle');
+        if (shBtn) shBtn.setAttribute('aria-pressed', String(shuffleOn));
+        notify(
+          playOrderMode === 'single-stop'
+            ? 'Modo: Toca e Para (aguarda próxima escolha).'
+            : playOrderMode === 'shuffle'
+              ? 'Modo: Aleatório.'
+              : 'Modo: Em sequência.'
+        );
+      });
+    }
 
     // Table row clicks & drag-and-drop reorder
     const tbody = $('plTableBody');
