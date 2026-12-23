@@ -1170,11 +1170,15 @@
       renderBatchTable();
 
       try {
-        const arr = await file.arrayBuffer();
-        if (preConverted) {
-          item.blob = new Blob([arr]);
+        // Avoid loading/decoding huge pre-converted files (>40 MB, e.g. >60 min) into renderer RAM
+        const isLargePreConverted = preConverted && typeof file.size === 'number' && file.size > 40 * 1024 * 1024;
+        if (!isLargePreConverted) {
+          const arr = await file.arrayBuffer();
+          if (preConverted) {
+            item.blob = new Blob([arr]);
+          }
+          item.buffer = await ctx.decodeAudioData(arr);
         }
-        item.buffer = await ctx.decodeAudioData(arr);
       } catch (_) {
         if (!preConverted) item.status = 'error';
       }

@@ -2632,8 +2632,22 @@ window.MusicPlayer = (function () {
     let isDownloading = false;
 
     const close = () => {
-      if (isDownloading) return;
+      if (isDownloading) {
+        if (window.sonicforgeDesktop?.cancelYoutube) {
+          $('plYtProgressText').textContent = 'Cancelando download...';
+          window.sonicforgeDesktop.cancelYoutube();
+        }
+        return;
+      }
       modal.classList.add('hidden');
+    };
+
+    const setDownloadUi = (active) => {
+      isDownloading = active;
+      $('plBtnStartYoutube').disabled = active || !(window.sonicforgeDesktop && typeof window.sonicforgeDesktop.downloadYoutube === 'function');
+      $('plBtnYtChooseFolder').disabled = active || !(window.sonicforgeDesktop && typeof window.sonicforgeDesktop.chooseDownloadFolder === 'function');
+      $('plBtnCancelYoutube').disabled = false;
+      $('plBtnCancelYoutube').textContent = active ? 'Cancelar' : 'Fechar';
     };
 
     const updateBitrateVis = () => {
@@ -2686,9 +2700,7 @@ window.MusicPlayer = (function () {
         return;
       }
 
-      isDownloading = true;
-      $('plBtnStartYoutube').disabled = true;
-      $('plBtnCancelYoutube').disabled = true;
+      setDownloadUi(true);
       $('plYtProgressWrap')?.classList.remove('hidden');
       $('plYtProgressFill').style.width = '8%';
       $('plYtProgressText').textContent = 'Conectando ao YouTube...';
@@ -2705,16 +2717,13 @@ window.MusicPlayer = (function () {
         }
         notify(`Áudio baixado: ${fileInfo.name}`);
         $('plYtUrl').value = '';
-        isDownloading = false;
-        $('plBtnStartYoutube').disabled = false;
-        $('plBtnCancelYoutube').disabled = false;
+        setDownloadUi(false);
         close();
       } catch (err) {
-        $('plYtProgressText').textContent = err?.message || 'Erro ao baixar áudio do YouTube.';
-        notify('Erro ao baixar do YouTube.');
-        isDownloading = false;
-        $('plBtnStartYoutube').disabled = false;
-        $('plBtnCancelYoutube').disabled = false;
+        const msg = err?.message || 'Erro ao baixar áudio do YouTube.';
+        $('plYtProgressText').textContent = msg;
+        notify(msg);
+        setDownloadUi(false);
       }
     });
   }
