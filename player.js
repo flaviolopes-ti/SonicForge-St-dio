@@ -174,28 +174,30 @@ window.MusicPlayer = (function () {
       const chBAnalyser = playerCtx.createAnalyser();
       chBAnalyser.fftSize = 256;
 
-      // Master Bus & Limiter & Stereo VU
+      // Master Bus & Transparent Limiter & Stereo VU
       const masterGain = playerCtx.createGain();
       const masterLimiter = playerCtx.createDynamicsCompressor();
-      masterLimiter.threshold.value = -1.5;
-      masterLimiter.knee.value = 4;
-      masterLimiter.ratio.value = 12;
-      masterLimiter.attack.value = 0.003;
-      masterLimiter.release.value = 0.15;
+      masterLimiter.threshold.value = -0.5;
+      masterLimiter.knee.value = 6;
+      masterLimiter.ratio.value = 6;
+      masterLimiter.attack.value = 0.008;
+      masterLimiter.release.value = 0.22;
+
+      const isMobileAudio = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
 
       const masterSplitter = playerCtx.createChannelSplitter(2);
       const masterAnalyserL = playerCtx.createAnalyser();
-      masterAnalyserL.fftSize = 256;
+      masterAnalyserL.fftSize = isMobileAudio ? 128 : 256;
       const masterAnalyserR = playerCtx.createAnalyser();
-      masterAnalyserR.fftSize = 256;
+      masterAnalyserR.fftSize = isMobileAudio ? 128 : 256;
 
       analyser = playerCtx.createAnalyser();
-      analyser.fftSize = 512;
+      analyser.fftSize = isMobileAudio ? 256 : 512;
       analyser.minDecibels = -85;
       analyser.maxDecibels = -15;
-      analyser.smoothingTimeConstant = 0.78;
+      analyser.smoothingTimeConstant = isMobileAudio ? 0.72 : 0.78;
 
-      // 5 + 6 Live Effect Models nodes (11 total)
+      // Live Effect Nodes — Lazy Send Routing (ZERO CPU cost when OFF!)
       const bassFilter = playerCtx.createBiquadFilter();
       bassFilter.type = 'lowshelf';
       bassFilter.frequency.value = 90;
@@ -237,12 +239,11 @@ window.MusicPlayer = (function () {
       autopanDepth.connect(autoPanner.pan);
       autopanLfo.start(0);
 
+      // Heavy send nodes created cleanly WITHOUT connecting until toggled ON
       const reverbWet = playerCtx.createGain();
       reverbWet.gain.value = 0;
       const convolver = playerCtx.createConvolver();
-      if (window.AudioDSP) {
-        convolver.buffer = window.AudioDSP.createImpulseResponse(playerCtx, 1.8, 2.5);
-      }
+      // IR buffer is generated lazily only when user enables Reverb!
 
       const delayNode = playerCtx.createDelay(1.0);
       delayNode.delayTime.value = 0.28;
@@ -250,6 +251,9 @@ window.MusicPlayer = (function () {
       delayFeedback.gain.value = 0.35;
       const delayWet = playerCtx.createGain();
       delayWet.gain.value = 0;
+      delayNode.connect(delayFeedback);
+      delayFeedback.connect(delayNode);
+      delayNode.connect(delayWet);
 
       const spatialSplitter = playerCtx.createChannelSplitter(2);
       const spatialMerger = playerCtx.createChannelMerger(2);
@@ -257,6 +261,10 @@ window.MusicPlayer = (function () {
       spatialDelayR.delayTime.value = 0.015;
       const spatialWet = playerCtx.createGain();
       spatialWet.gain.value = 0;
+      spatialSplitter.connect(spatialMerger, 0, 0);
+      spatialSplitter.connect(spatialDelayR, 1);
+      spatialDelayR.connect(spatialMerger, 0, 1);
+      spatialMerger.connect(spatialWet);
 
       const chorusDelay = playerCtx.createDelay(0.1);
       chorusDelay.delayTime.value = 0.018;
@@ -269,15 +277,18 @@ window.MusicPlayer = (function () {
       chorusLfo.start(0);
       const chorusWet = playerCtx.createGain();
       chorusWet.gain.value = 0;
+      chorusDelay.connect(chorusWet);
 
       const shaper = playerCtx.createWaveShaper();
       if (window.AudioDSP && window.AudioDSP.makeDriveCurve) {
         shaper.curve = window.AudioDSP.makeDriveCurve(45);
       }
-      shaper.oversample = '2x';
+      shaper.oversample = 'none'; // Zero mobile CPU resampling glitch
       const driveWet = playerCtx.createGain();
       driveWet.gain.value = 0;
+      shaper.connect(driveWet);
 
+      // Direct clean main path (zero unused parallel DSP loops!)
       mediaSrc.connect(eqLow);
       eqLow.connect(eqMid);
       eqMid.connect(eqHigh);
@@ -288,39 +299,7 @@ window.MusicPlayer = (function () {
       lofiHpf.connect(lofiLpf);
       lofiLpf.connect(tremoloGain);
       tremoloGain.connect(autoPanner);
-
-      // Dry path
       autoPanner.connect(gainNode);
-
-      // Reverb send
-      autoPanner.connect(convolver);
-      convolver.connect(reverbWet);
-      reverbWet.connect(gainNode);
-
-      // Delay send
-      autoPanner.connect(delayNode);
-      delayNode.connect(delayFeedback);
-      delayFeedback.connect(delayNode);
-      delayNode.connect(delayWet);
-      delayWet.connect(gainNode);
-
-      // Spatial Haas wide send
-      autoPanner.connect(spatialSplitter);
-      spatialSplitter.connect(spatialMerger, 0, 0);
-      spatialSplitter.connect(spatialDelayR, 1);
-      spatialDelayR.connect(spatialMerger, 0, 1);
-      spatialMerger.connect(spatialWet);
-      spatialWet.connect(gainNode);
-
-      // Chorus send
-      autoPanner.connect(chorusDelay);
-      chorusDelay.connect(chorusWet);
-      chorusWet.connect(gainNode);
-
-      // Overdrive send
-      autoPanner.connect(shaper);
-      shaper.connect(driveWet);
-      driveWet.connect(gainNode);
 
       // Channel A chain (from Deck A gainNode)
       gainNode.connect(chAGain);
@@ -359,10 +338,17 @@ window.MusicPlayer = (function () {
       };
 
       fxNodes = {
+        autoPanner, gainNode,
         bassFilter, subbassFilter, trebleFilter,
         lofiHpf, lofiLpf,
         tremoloDepth, autopanDepth,
-        reverbWet, delayWet, spatialWet, chorusWet, driveWet
+        convolver, reverbWet,
+        delayNode, delayWet,
+        spatialSplitter, spatialWet,
+        chorusDelay, chorusWet,
+        shaper, driveWet,
+        _connected: { reverb: false, delay: false, spatial: false, chorus: false, drive: false },
+        _irReady: false
       };
       applyEqPreset($('plEqPreset').value);
       updateLiveEffects();
@@ -383,19 +369,54 @@ window.MusicPlayer = (function () {
     eqHigh.gain.setTargetAtTime(p.high, now, 0.02);
   }
 
+  function toggleSendBus(key, on, inputNode, wetNode) {
+    if (!fxNodes || !fxNodes._connected) return;
+    const isConn = fxNodes._connected[key];
+    if (on && !isConn) {
+      if (key === 'reverb' && !fxNodes._irReady && window.AudioDSP) {
+        fxNodes.convolver.buffer = window.AudioDSP.createImpulseResponse(playerCtx, 1.4, 2.5);
+        fxNodes.convolver.connect(fxNodes.reverbWet);
+        fxNodes._irReady = true;
+      }
+      try {
+        fxNodes.autoPanner.connect(inputNode);
+        wetNode.connect(fxNodes.gainNode);
+        fxNodes._connected[key] = true;
+      } catch (_) {}
+    } else if (!on && isConn) {
+      try {
+        fxNodes.autoPanner.disconnect(inputNode);
+        wetNode.disconnect(fxNodes.gainNode);
+      } catch (_) {}
+      fxNodes._connected[key] = false;
+    }
+  }
+
   function updateLiveEffects() {
     if (!fxNodes || !playerCtx) return;
     const now = playerCtx.currentTime;
     const amt = fxIntensity;
 
-    fxNodes.reverbWet.gain.setTargetAtTime(activeEffects.has('reverb') ? 0.85 * amt : 0, now, 0.02);
-    fxNodes.delayWet.gain.setTargetAtTime(activeEffects.has('delay') ? 0.7 * amt : 0, now, 0.02);
+    const revOn = activeEffects.has('reverb');
+    const delOn = activeEffects.has('delay');
+    const spaOn = activeEffects.has('spatial');
+    const choOn = activeEffects.has('chorus');
+    const drvOn = activeEffects.has('drive');
+
+    toggleSendBus('reverb', revOn, fxNodes.convolver, fxNodes.reverbWet);
+    toggleSendBus('delay', delOn, fxNodes.delayNode, fxNodes.delayWet);
+    toggleSendBus('spatial', spaOn, fxNodes.spatialSplitter, fxNodes.spatialWet);
+    toggleSendBus('chorus', choOn, fxNodes.chorusDelay, fxNodes.chorusWet);
+    toggleSendBus('drive', drvOn, fxNodes.shaper, fxNodes.driveWet);
+
+    fxNodes.reverbWet.gain.setTargetAtTime(revOn ? 0.85 * amt : 0, now, 0.02);
+    fxNodes.delayWet.gain.setTargetAtTime(delOn ? 0.7 * amt : 0, now, 0.02);
     fxNodes.bassFilter.gain.setTargetAtTime(activeEffects.has('bass') ? 13 * amt : 0, now, 0.02);
-    fxNodes.spatialWet.gain.setTargetAtTime(activeEffects.has('spatial') ? 0.75 * amt : 0, now, 0.02);
-    fxNodes.chorusWet.gain.setTargetAtTime(activeEffects.has('chorus') ? 0.75 * amt : 0, now, 0.02);
+    fxNodes.spatialWet.gain.setTargetAtTime(spaOn ? 0.75 * amt : 0, now, 0.02);
+    fxNodes.chorusWet.gain.setTargetAtTime(choOn ? 0.75 * amt : 0, now, 0.02);
     fxNodes.tremoloDepth.gain.setTargetAtTime(activeEffects.has('tremolo') ? 0.45 * amt : 0, now, 0.02);
     fxNodes.trebleFilter.gain.setTargetAtTime(activeEffects.has('treble') ? 13 * amt : 0, now, 0.02);
-    fxNodes.driveWet.gain.setTargetAtTime(activeEffects.has('drive') ? 0.65 * amt : 0, now, 0.02);
+    fxNodes.driveWet.gain.setTargetAtTime(drvOn ? 0.65 * amt : 0, now, 0.02);
     fxNodes.autopanDepth.gain.setTargetAtTime(activeEffects.has('autopan') ? 0.95 * amt : 0, now, 0.02);
     fxNodes.subbassFilter.gain.setTargetAtTime(activeEffects.has('subbass') ? 14 * amt : 0, now, 0.02);
 
@@ -569,15 +590,29 @@ window.MusicPlayer = (function () {
   function startVisualizer() {
     if (visAnimId) cancelAnimationFrame(visAnimId);
     const canvas = $('playerVisualizer');
+    const isMob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
+    let frameCount = 0;
 
     const draw = () => {
       const activeA = audioEl && !audioEl.paused;
       const activeB = audioElB && !audioElB.paused;
-      drawVisualizerFrame(canvas, (activeA || activeB) ? analyser : null, visMode);
-      if ((playerMode === 'pro' || playerMode === 'mixer') && mixerNodes) {
-        updateMixerVuMeters();
+      const playerHidden = $('playerView')?.classList.contains('hidden');
+
+      if (!playerHidden) {
+        // On mobile smartphones render visualizer at ~30fps to free CPU/GPU for silky-smooth audio
+        if (!isMob || (frameCount++ % 2 === 0)) {
+          drawVisualizerFrame(canvas, (activeA || activeB) ? analyser : null, visMode);
+          if ((playerMode === 'pro' || playerMode === 'mixer') && mixerNodes) {
+            updateMixerVuMeters();
+          }
+        }
       }
-      visAnimId = requestAnimationFrame(draw);
+
+      if (activeA || activeB) {
+        visAnimId = requestAnimationFrame(draw);
+      } else {
+        visAnimId = null;
+      }
     };
     draw();
   }

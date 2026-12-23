@@ -356,7 +356,13 @@ const MasterRack = (() => {
 
   function drawSpectrumAndMeters() {
     const panel = $('plMasterRackPanel');
-    if (panel && !panel.classList.contains('hidden')) {
+    if (!panel || panel.classList.contains('hidden')) {
+      rafId = null;
+      return;
+    }
+    const isMob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
+    drawSpectrumAndMeters._f = (drawSpectrumAndMeters._f || 0) + 1;
+    if (!isMob || (drawSpectrumAndMeters._f % 2 === 0)) {
       const mp = window.MusicPlayer && window.MusicPlayer.getAudioNodes ? window.MusicPlayer.getAudioNodes() : null;
       const canvas = $('mrSpectrumCanvas');
       if (canvas) {
@@ -610,12 +616,16 @@ const MasterRack = (() => {
   function onShow() {
     wireAudioGraph();
     syncUI();
+    if (!rafId) rafId = requestAnimationFrame(drawSpectrumAndMeters);
   }
 
   function init() {
     bindControls();
     syncUI();
-    if (!rafId) rafId = requestAnimationFrame(drawSpectrumAndMeters);
+    const panel = $('plMasterRackPanel');
+    if (panel && !panel.classList.contains('hidden') && !rafId) {
+      rafId = requestAnimationFrame(drawSpectrumAndMeters);
+    }
   }
 
   if (document.readyState === 'loading') {

@@ -1308,6 +1308,24 @@ html, body {
 }
 
 @media (max-width: 960px) {
+  /* Mobile GPU relief: disable heavy backdrop blurs during audio playback to eliminate stuttering/crackling */
+  .topbar,
+  .player-deck,
+  .playlist-panel,
+  .classic-mixer-panel,
+  .pro-mixer-panel,
+  .master-rack-panel,
+  .batch-list-panel,
+  .batch-settings,
+  .meters-panel,
+  .rack-sidebar,
+  .modal-card,
+  .mobile-bottom-nav,
+  .app-drawer,
+  .sf-dropdown-menu {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
   /* Unlock natural single-scroll viewport (ZERO double scrollbars, ZERO crushed panels) */
   html, body {
     height: auto !important;
