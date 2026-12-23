@@ -109,7 +109,11 @@ window.MusicPlayer = (function () {
 
     if (!playerCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      playerCtx = new Ctx();
+      try {
+        playerCtx = new Ctx({ latencyHint: 'playback' });
+      } catch (_) {
+        playerCtx = new Ctx();
+      }
       mediaSrc = playerCtx.createMediaElementSource(audioEl);
 
       eqLow = playerCtx.createBiquadFilter();

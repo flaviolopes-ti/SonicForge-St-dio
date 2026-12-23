@@ -30,9 +30,9 @@ const MasterRack = (() => {
     modes: ['punch', 'warm', 'direct', 'excite'],
     solo: [false, false, false, false],
     mute: [false, false, false, false],
-    hp: 24,       // Hz 19..400
-    lp: 18500,    // Hz 2000..20000
-    sat: 20,      // % 0..100
+    hp: 20,       // Hz 19..400
+    lp: 20000,    // Hz 2000..20000
+    sat: 0,       // % 0..100 (clean bypass by default — zero unwanted distortion)
     masterDrive: 50, // % 0..100 (central big knob)
     faderVol: 100,   // % 0..120
     faderTreble: 0,  // dB -12..+12
@@ -40,6 +40,7 @@ const MasterRack = (() => {
   };
 
   let wired = false;
+  let lastSatKey = '';
   let audioNodes = null;
   let rafId = null;
   let freqData = null;
@@ -98,8 +99,9 @@ const MasterRack = (() => {
     });
 
     const shaper = ctx.createWaveShaper();
-    shaper.oversample = '2x';
-    shaper.curve = makeSaturationCurve(state.sat, state.satMode);
+    shaper.oversample = 'none'; // Avoids mobile CPU underruns / robotic crackling
+    shaper.curve = makeSaturationCurve(Math.max(1, state.sat), state.satMode);
+    lastSatKey = `${state.sat}_${state.satMode}`;
 
     const satDry = ctx.createGain();
     const satWet = ctx.createGain();
@@ -191,9 +193,13 @@ const MasterRack = (() => {
       f.Q.setTargetAtTime(state.modes[idx] === b.modes[0] ? b.q * 0.72 : b.q * 1.28, now, 0.03);
     });
 
-    const satMix = Math.min(0.85, (state.sat / 100) * (state.fxOnly ? 1 : 0.72));
-    shaper.curve = makeSaturationCurve(Math.max(1, state.sat), state.satMode);
-    satDry.gain.setTargetAtTime(state.fxOnly ? 0.15 : 1 - satMix * 0.45, now, 0.03);
+    const satMix = state.sat <= 0 ? 0 : Math.min(0.85, (state.sat / 100) * (state.fxOnly ? 1 : 0.72));
+    const satKey = `${state.sat}_${state.satMode}`;
+    if (satMix > 0 && satKey !== lastSatKey) {
+      shaper.curve = makeSaturationCurve(state.sat, state.satMode);
+      lastSatKey = satKey;
+    }
+    satDry.gain.setTargetAtTime(satMix <= 0 ? 1 : (state.fxOnly ? 0.15 : 1 - satMix * 0.45), now, 0.03);
     satWet.gain.setTargetAtTime(satMix, now, 0.03);
 
     trebleShelf.gain.setTargetAtTime(state.faderTreble, now, 0.03);

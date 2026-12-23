@@ -1431,10 +1431,18 @@ html, body {
   }
   .playlist-toolbar {
     padding: 8px 10px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .pl-search {
+    flex: 1 1 100%;
     min-width: 0;
+    max-width: none;
+  }
+  #plPlayOrderSelect {
+    flex: 1 1 auto;
+    min-width: 130px;
+    display: inline-block;
   }
 
   /* Mobile Editor de Áudio — clean vertical stack, ZERO overlap, respects .hidden */
