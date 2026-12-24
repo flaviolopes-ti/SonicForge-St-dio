@@ -961,6 +961,7 @@
     if (!currentBuffer) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (activePointerId !== null) return;
+    if (e.pointerType !== 'mouse' && e.cancelable) e.preventDefault();
     activePointerId = e.pointerId;
     try { els.waveformCanvas.setPointerCapture(e.pointerId); } catch (_) {}
 
@@ -997,6 +998,7 @@
 
   els.waveformCanvas.addEventListener('pointermove', (e) => {
     if (!isDragging || !currentBuffer || e.pointerId !== activePointerId) return;
+    if (e.pointerType !== 'mouse' && e.cancelable) e.preventDefault();
     const curSec = xToSec(e.clientX);
     if (dragMode === 'start') {
       selStartSec = curSec;

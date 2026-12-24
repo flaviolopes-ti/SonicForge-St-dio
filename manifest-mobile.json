@@ -2,7 +2,7 @@
   "name": "SonicForge PRO 3.1 — Mobile",
   "short_name": "SonicForge",
   "description": "Player, Master Rack EQ e Conversor de Áudio Offline para Smartphone",
-  "start_url": "./index.html?platform=mobile",
+  "start_url": "./studio.html?platform=mobile",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -21,19 +21,19 @@
     {
       "name": "Tocar Música",
       "short_name": "Player",
-      "url": "./index.html?mode=player",
+      "url": "./studio.html?mode=player",
       "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
     },
     {
       "name": "Master Rack EQ",
       "short_name": "Master EQ",
-      "url": "./index.html?mode=player&pl=master",
+      "url": "./studio.html?mode=player&pl=master",
       "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
     },
     {
       "name": "Conversor Rápido",
       "short_name": "Converter",
-      "url": "./index.html?mode=converter",
+      "url": "./studio.html?mode=converter",
       "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
     }
   ]

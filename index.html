@@ -3,1921 +3,634 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self';">
-  <meta name="theme-color" content="#111116">
-  <link rel="manifest" href="manifest.json">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0e0e13">
+  <meta name="description" content="SonicForge PRO 3.1 — Player, Master Rack 4 Bandas, Console DJ Dual-Deck, Editor de Áudio e Conversor em Lote 100% Offline com visual Astral Neon.">
   <link rel="icon" type="image/png" href="icon.png">
-  <title>SonicForge PRO 3.1 — Player, Master Rack, Editor &amp; Estúdio</title>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="themes-v3.css">
-  <script defer src="lame.min.js"></script>
-  <script defer src="encoders.js"></script>
-  <script defer src="dsp.js"></script>
-  <script defer src="dj-console.js"></script>
-  <script defer src="player.js"></script>
-  <script defer src="master-rack.js"></script>
-  <script defer src="studio-tools.js"></script>
-  <script defer src="pwa-device.js"></script>
-  <script defer src="app.js"></script>
+  <title>SonicForge PRO 3.1 — Estúdio de Áudio 100% Offline | Astral Neon</title>
+  <link rel="stylesheet" href="showcase.css">
+  <script defer src="showcase.js"></script>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Header / Transport Bar -->
-    <header class="topbar">
-      <div class="brand">
-        <button class="btn-menu-drawer" id="btnOpenDrawer" type="button" title="Abrir menu de recursos e temas" aria-label="Abrir menu">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-          </svg>
-        </button>
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+  <!-- Progress Bar -->
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+  </div>
+
+  <!-- Ambient Parallax Backdrop -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-magenta" data-parallax-speed="0.14"></div>
+    <div class="orb orb-violet" data-parallax-speed="-0.1"></div>
+    <div class="orb orb-cyan" data-parallax-speed="0.2"></div>
+    <div class="grid-overlay" data-parallax-speed="0.06"></div>
+  </div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#topo" class="brand" aria-label="SonicForge PRO 3.1 Início">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12h3l2-7 4 14 3-10 2 5 2-2h4"/>
           </svg>
-        </div>
-        <div>
-          <h1 class="brand-title">SonicForge <span class="badge">PRO 3.1</span></h1>
-          <span class="brand-sub">Bragança • Por Flávio Lopes</span>
-        </div>
-      </div>
+        </span>
+        <span class="brand-text">
+          <strong>SonicForge</strong>
+          <span class="brand-badge">PRO 3.1</span>
+        </span>
+      </a>
 
-      <!-- Mode Switcher -->
-      <nav class="mode-tabs" aria-label="Modos de trabalho">
-        <button class="mode-tab active" data-mode="player" id="tabPlayer">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
-          Player de Música
-        </button>
-        <button class="mode-tab" data-mode="editor" id="tabEditor">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-          Editor de Áudio
-        </button>
-        <button class="mode-tab" data-mode="converter" id="tabConverter">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-          Conversor em Lote
-        </button>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="#potencialidades">Recursos</a>
+        <a href="#laboratorio">Demo ao Vivo</a>
+        <a href="#efeitos">Efeitos</a>
+        <a href="#formatos">Formatos</a>
+        <a href="#seguranca">Privacidade</a>
       </nav>
 
-      <!-- Global Actions -->
-      <div class="header-actions">
-        <div class="v3-header-tools">
-          <div class="theme-select-wrap" title="Escolher tema visual (inspirado nos sprints)">
-            <select id="themeSelect" class="theme-select" aria-label="Tema Visual">
-              <option value="astral" selected>Astral Neon</option>
-              <option value="soundwave">SoundWave Glass</option>
-              <option value="puremix">PureMix Studio</option>
-            </select>
-          </div>
-          <span class="pwa-device-pill" id="pwaDeviceBadge" title="Dispositivo detectado automaticamente">WEB</span>
-          <button class="btn-pwa-install" id="btnInstallPwa" type="button" title="Instalar versão adequada ao seu dispositivo">
-            <span id="btnInstallPwaLabel">Instalar</span>
-          </button>
-        </div>
-        <button class="btn btn-donate" id="btnOpenDonate" title="Apoie o desenvolvedor Flávio Lopes (Bragança) via Pix">
-          ♥ Apoiar (Pix)
+      <div class="header-cta">
+        <a href="studio.html" class="btn btn-primary btn-sm">
+          Abrir Estúdio
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="mobileNav">
+          <span></span><span></span><span></span>
         </button>
       </div>
-    </header>
+    </div>
 
-    <!-- Main Editor View -->
-    <main class="workspace hidden" id="editorView">
-      <section class="editor-main">
-        <!-- Editor Transport, LCD & File Bar (inside Editor View) -->
-        <div class="editor-transport-bar" aria-label="Controles do Editor de Áudio">
-          <div class="transport-bar" id="transportBar">
-            <button class="icon-btn" id="btnSkipStart" title="Ir para o início (Home)" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-            </button>
-            <button class="icon-btn play-btn" id="btnPlayPause" title="Reproduzir / Pausar (Espaço)" disabled>
-              <svg id="iconPlay" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              <svg id="iconPause" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            </button>
-            <button class="icon-btn" id="btnStop" title="Parar" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-            </button>
-            <button class="icon-btn" id="btnLoop" title="Repetir Seleção / Áudio (L)" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg>
-            </button>
-            <button class="icon-btn rec-btn" id="btnRecord" title="Gravar do Microfone">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
-            </button>
+    <div class="mobile-nav hidden" id="mobileNav">
+      <a href="#potencialidades">Recursos</a>
+      <a href="#laboratorio">Demo ao Vivo</a>
+      <a href="#efeitos">Efeitos</a>
+      <a href="#formatos">Formatos</a>
+      <a href="#seguranca">Privacidade</a>
+      <a href="studio.html" class="btn btn-primary">Abrir SonicForge PRO 3.1</a>
+    </div>
+  </header>
+
+  <main id="topo">
+    <!-- Hero Section -->
+    <section class="hero">
+      <canvas id="heroCanvas" class="hero-canvas" aria-hidden="true"></canvas>
+
+      <div class="container hero-grid">
+        <div class="hero-copy reveal-up">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Tema Astral Neon • 100% Offline • Zero Upload
+          </div>
+          <h1 class="hero-title">
+            O som em <span class="text-gradient">alta definição</span>, direto no seu navegador.
+          </h1>
+          <p class="hero-subtitle">
+            Player com visualizadores reativos, Master Rack harmônico de 4 bandas, Console DJ Dual-Deck, Editor de áudio não-destrutivo e Conversor em lote. Tudo em um estúdio fluido, seguro e sem sair do seu dispositivo.
+          </p>
+
+          <div class="hero-actions">
+            <a href="studio.html" class="btn btn-primary btn-lg">
+              Iniciar SonicForge PRO 3.1
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>
+              </svg>
+            </a>
+            <a href="#laboratorio" class="btn btn-ghost btn-lg">
+              Testar Demo Interativa
+            </a>
           </div>
 
-          <div class="lcd-display" aria-label="Informações de tempo e áudio">
-            <div class="lcd-time" id="lcdTime">00:00.000</div>
-            <div class="lcd-meta" id="lcdMeta">Sem arquivo carregado</div>
-          </div>
-
-          <div class="editor-file-actions">
-            <button class="icon-btn" id="btnUndo" title="Desfazer (Ctrl+Z)" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></svg>
-            </button>
-            <button class="icon-btn" id="btnRedo" title="Refazer (Ctrl+Y)" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>
-            </button>
-            <label class="btn btn-secondary file-label" for="fileInputMain" title="Abrir Áudio">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-              <span class="ed-lbl-full">Abrir Áudio</span><span class="ed-lbl-short">Abrir</span>
-            </label>
-            <input type="file" id="fileInputMain" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-            <button class="btn btn-primary" id="btnOpenExport" disabled title="Exportar / Converter">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-              <span class="ed-lbl-full">Exportar / Converter</span><span class="ed-lbl-short">Exportar</span>
-            </button>
+          <div class="hero-metrics" aria-label="Indicadores do aplicativo">
+            <div class="metric-item">
+              <strong data-count="100" data-suffix="%">100%</strong>
+              <span>Offline &amp; Privado</span>
+            </div>
+            <div class="metric-item">
+              <strong data-count="11" data-suffix="+">11+</strong>
+              <span>Efeitos ao Vivo</span>
+            </div>
+            <div class="metric-item">
+              <strong data-count="8" data-suffix="+">8+</strong>
+              <span>Formatos de Áudio</span>
+            </div>
+            <div class="metric-item">
+              <strong data-count="5">5</strong>
+              <span>Visualizadores</span>
+            </div>
           </div>
         </div>
 
-        <!-- Edit Toolbar -->
-        <div class="edit-toolbar">
-          <div class="tool-group">
-            <select id="edFileSelect" class="ed-file-select hidden" title="Músicas carregadas no Editor (Ordem Alfabética)"></select>
-            <button class="tool-btn" id="btnCut" title="Recortar seleção (Ctrl+X)" disabled>Recortar</button>
-            <button class="tool-btn" id="btnCopy" title="Copiar seleção (Ctrl+C)" disabled>Copiar</button>
-            <button class="tool-btn" id="btnPaste" title="Colar na agulha (Ctrl+V)" disabled>Colar</button>
-            <button class="tool-btn" id="btnDeleteSel" title="Remover seleção (Delete)" disabled>Excluir</button>
-            <button class="tool-btn" id="btnTrim" title="Manter apenas a seleção" disabled>Aparar (Trim)</button>
-          </div>
-          <div class="divider"></div>
-          <div class="tool-group">
-            <button class="tool-btn" id="btnSilence" title="Silenciar seleção" disabled>Silenciar</button>
-            <button class="tool-btn" id="btnFadeIn" title="Fade In na seleção (ou início)" disabled>Fade In</button>
-            <button class="tool-btn" id="btnFadeOut" title="Fade Out na seleção (ou fim)" disabled>Fade Out</button>
-            <button class="tool-btn" id="btnNormalize" title="Normalizar pico para -0.5 dB" disabled>Normalizar</button>
-            <button class="tool-btn" id="btnReverse" title="Inverter áudio / seleção" disabled>Reverter</button>
-            <button class="tool-btn" id="btnTrimSilence" title="Remover silêncio das bordas" disabled>Cortar Silêncio</button>
-          </div>
-          <div class="divider"></div>
-          <div class="tool-group zoom-group">
-            <button class="icon-btn-sm" id="btnZoomOut" title="Diminuir Zoom (-)" disabled>−</button>
-            <input type="range" id="zoomSlider" min="1" max="40" step="0.5" value="1" disabled title="Zoom da onda">
-            <button class="icon-btn-sm" id="btnZoomIn" title="Aumentar Zoom (+)" disabled>+</button>
-            <button class="tool-btn" id="btnZoomFit" title="Ajustar à tela" disabled>Ajustar</button>
-          </div>
-        </div>
+        <!-- Parallax Floating Console Stage -->
+        <div class="hero-stage" id="heroStage" aria-label="Prévia estilizada do SonicForge PRO 3.1">
+          <div class="stage-glow" aria-hidden="true"></div>
 
-        <!-- Waveform Canvas Area -->
-        <div class="waveform-stage" id="waveformDropZone">
-          <canvas id="rulerCanvas" class="ruler-canvas"></canvas>
-          <div class="waveform-wrap">
-            <canvas id="waveformCanvas" class="waveform-canvas"></canvas>
-            <!-- Empty State Overlay -->
-            <div class="empty-overlay" id="emptyOverlay">
-              <div class="empty-card">
-                <div class="empty-icon">
-                  <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path d="M9 18V5l12-2v13"/>
-                    <circle cx="6" cy="18" r="3"/>
-                    <circle cx="18" cy="16" r="3"/>
-                  </svg>
+          <div class="console-card" id="heroConsole">
+            <div class="console-topbar">
+              <div class="console-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="console-label">MASTER RACK • ASTRAL NEON</span>
+              <span class="console-live"><i class="live-dot"></i> 60 FPS</span>
+            </div>
+
+            <div class="console-spectrum">
+              <div class="eq-bars" id="heroEqBars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="spectrum-grid" aria-hidden="true"></div>
+            </div>
+
+            <div class="console-bands">
+              <div class="band-chip band-low">
+                <span>LOW</span>
+                <strong>+3.5 dB</strong>
+                <div class="mini-meter"><i class="fill-72"></i></div>
+              </div>
+              <div class="band-chip band-lmid">
+                <span>LOW-MID</span>
+                <strong>+1.2 dB</strong>
+                <div class="mini-meter"><i class="fill-54"></i></div>
+              </div>
+              <div class="band-chip band-hmid">
+                <span>HIGH-MID</span>
+                <strong>+2.0 dB</strong>
+                <div class="mini-meter"><i class="fill-64"></i></div>
+              </div>
+              <div class="band-chip band-high">
+                <span>AIR / HI</span>
+                <strong>+4.0 dB</strong>
+                <div class="mini-meter"><i class="fill-82"></i></div>
+              </div>
+            </div>
+
+            <div class="console-footer">
+              <div class="knob-mock" aria-hidden="true">
+                <div class="knob-ring">
+                  <div class="knob-dial"></div>
                 </div>
-                <h2>Arraste e solte um arquivo de áudio aqui</h2>
-                <p>Suporta MP3, WAV, FLAC, OGG, AAC, M4A, WebM, AIFF — processamento 100% local no seu navegador, sem instalar nada.</p>
-                <div class="empty-actions">
-                  <label class="btn btn-primary file-label" for="fileInputMain">Selecionar Arquivo</label>
-                  <button class="btn btn-secondary" id="btnGenerateDemo">Gerar Áudio de Teste</button>
-                  <button class="btn btn-secondary" id="btnStartRecordEmpty">Gravar Microfone</button>
-                </div>
+                <span>DRIVE</span>
+              </div>
+              <div class="transport-mock">
+                <div class="track-name">Neon Orbit — Master 24-bit</div>
+                <div class="track-meta">FLAC • 48 kHz • Estéreo Amplo • Saturação Tube</div>
+                <div class="track-bar"><i class="track-progress"></i></div>
               </div>
             </div>
           </div>
 
-          <!-- Horizontal Scrollbar when zoomed -->
-          <div class="scroll-bar-wrap">
-            <input type="range" id="scrollSlider" min="0" max="1" step="0.001" value="0" disabled title="Rolar linha do tempo">
-            <div class="selection-info" id="selectionInfo">Seleção: Nenhuma</div>
+          <!-- Floating Parallax Satellite Chips -->
+          <div class="float-chip chip-bpm" data-parallax-speed="-0.12">
+            <span class="chip-kicker">AUTO-BPM</span>
+            <strong>128.0</strong>
+            <span class="chip-sub">Beat Sync Ativo</span>
           </div>
 
-          <!-- Touch-Friendly Selection & Auto-Save Controls -->
-          <div class="ed-sel-autosave-bar">
-            <div class="ed-sel-controls" aria-label="Controles de seleção de trecho">
-              <button class="tool-btn" id="btnMarkIn" type="button" disabled title="Definir início da seleção na posição atual">[ Início</button>
-              <button class="tool-btn" id="btnMarkOut" type="button" disabled title="Definir fim da seleção na posição atual">Fim ]</button>
-              <div class="ed-sel-inputs">
-                <input type="number" id="selStartInput" min="0" step="0.01" placeholder="0.00" disabled aria-label="Início da seleção (segundos)" title="Início (s)">
-                <span class="ed-sel-sep">→</span>
-                <input type="number" id="selEndInput" min="0" step="0.01" placeholder="0.00" disabled aria-label="Fim da seleção (segundos)" title="Fim (s)">
-                <span class="ed-sel-unit">s</span>
-              </div>
-              <button class="tool-btn" id="btnSelAll" type="button" disabled title="Selecionar áudio inteiro">Tudo</button>
-              <button class="tool-btn" id="btnClearSel" type="button" disabled title="Limpar seleção">Limpar</button>
-            </div>
-
-            <div class="ed-autosave-controls" aria-label="Salvamento automático da edição">
-              <label class="ed-as-toggle" title="Ativar/desativar backup automático no navegador/app">
-                <input type="checkbox" id="chkEdAutoSave" checked>
-                <span>Auto-salvar</span>
-              </label>
-              <select id="selEdAutoSaveInterval" class="ed-as-select" title="Intervalo do salvamento automático" aria-label="Intervalo de salvamento automático">
-                <option value="15">15s</option>
-                <option value="30">30s</option>
-                <option value="60" selected>1 min</option>
-                <option value="120">2 min</option>
-                <option value="300">5 min</option>
-              </select>
-              <button class="tool-btn" id="btnEdSaveNow" type="button" disabled title="Salvar cópia de segurança agora">Salvar agora</button>
-              <button class="tool-btn ed-as-discard hidden" id="btnEdDiscardDraft" type="button" title="Remover cópia de restauração salva">Descartar</button>
-              <span class="ed-as-status" id="edAutoSaveStatus">Sem backup</span>
+          <div class="float-chip chip-privacy" data-parallax-speed="0.14">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <div>
+              <strong>Zero Upload</strong>
+              <span>CSP Estrita</span>
             </div>
           </div>
-        </div>
-
-        <!-- Bottom Telemetry: Spectrum Analyzer & Stereo VU Meter -->
-        <div class="meters-panel">
-          <div class="meter-box spectrum-box">
-            <div class="meter-header">
-              <span>Visualizador de Som</span>
-              <div class="meter-controls">
-                <select id="edVisMode" class="vis-select-sm" title="Escolher efeito visual das ondas">
-                  <option value="bars">1. Barras Espectrais</option>
-                  <option value="wave">2. Onda Osciloscópio</option>
-                  <option value="mirror">3. Espectro Espelhado</option>
-                  <option value="circle">4. Ondas Circulares</option>
-                  <option value="led">5. Matriz LED</option>
-                </select>
-                <span class="meter-sub" id="peakFreqLabel">— Hz</span>
-              </div>
-            </div>
-            <canvas id="spectrumCanvas"></canvas>
-          </div>
-          <div class="meter-box vu-box">
-            <div class="meter-header">
-              <span>Medidor de Nível (dBFS)</span>
-              <span class="meter-sub" id="peakDbLabel">-∞ dB</span>
-            </div>
-            <div class="vu-channels">
-              <div class="vu-row">
-                <span class="vu-label">L</span>
-                <div class="vu-track"><div class="vu-fill" id="vuLeft"></div></div>
-              </div>
-              <div class="vu-row">
-                <span class="vu-label">R</span>
-                <div class="vu-track"><div class="vu-fill" id="vuRight"></div></div>
-              </div>
-              <div class="vu-scale">
-                <span>-60</span><span>-36</span><span>-18</span><span>-6</span><span>0 dB</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Metadados & Capa (ID3v2.3) inside Editor de Áudio -->
-        <section class="editor-pro-tools" aria-label="Editor de Metadados e Capa">
-          <section class="studio-card ed-accordion-card" id="edMetadataAccordion" aria-label="Editor de Metadados ID3">
-            <div class="studio-card-head ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="edMetadataBody">
-              <span class="deck-badge">TAGS ID3v2.3</span>
-              <h3>Metadados &amp; Capa</h3>
-              <span class="ed-acc-chevron" aria-hidden="true">▾</span>
-            </div>
-            <div class="ed-acc-body" id="edMetadataBody">
-            <p class="studio-card-desc">Edite título, artista, álbum, gênero, ano e insira a imagem de capa embutida no MP3.</p>
-            <div class="studio-actions-row">
-              <label class="btn btn-primary file-label" for="stId3FileInput">Abrir Áudio / MP3</label>
-              <input type="file" id="stId3FileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
-            </div>
-            <div class="id3-layout">
-              <div class="id3-cover-box">
-                <img id="stId3CoverPreview" class="id3-cover-img hidden" alt="Prévia da capa">
-                <span id="stId3CoverEmpty" class="id3-cover-empty">Sem Capa</span>
-                <div class="id3-cover-btns">
-                  <label class="tool-btn file-label" for="stId3CoverInput">Capa</label>
-                  <input type="file" id="stId3CoverInput" accept="image/jpeg,image/png,image/webp" hidden>
-                  <button class="tool-btn" id="stId3ClearCoverBtn" type="button">Limpar</button>
-                </div>
-              </div>
-              <div class="id3-fields">
-                <input type="text" id="stId3Title" placeholder="Nome da faixa (Título)">
-                <input type="text" id="stId3Artist" placeholder="Artista">
-                <input type="text" id="stId3Album" placeholder="Álbum">
-                <div class="form-row-2">
-                  <input type="text" id="stId3Genre" placeholder="Gênero">
-                  <input type="text" id="stId3Year" placeholder="Ano">
-                </div>
-              </div>
-            </div>
-            <div class="studio-status" id="stId3Status">Carregue um áudio para editar as tags.</div>
-            <div class="studio-actions-row">
-              <button class="btn btn-primary" id="stId3SaveBtn" type="button" disabled>Salvar e Baixar MP3</button>
-              <button class="btn btn-secondary" id="stId3SendPlaylistBtn" type="button" disabled>Enviar p/ Playlist</button>
-            </div>
-            </div>
-          </section>
-        </section>
-      </section>
-
-      <!-- Right Sidebar: DSP & Mastering Rack -->
-      <aside class="dsp-sidebar" id="dspSidebarAccordion">
-        <div class="sidebar-header ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="dspRackBody">
-          <h2>Rack de Efeitos &amp; Master <span class="ed-acc-chevron" aria-hidden="true">▾</span></h2>
-          <label class="toggle-pill" title="Ativar/Desativar prévia dos efeitos em tempo real">
-            <input type="checkbox" id="chkLiveFx" checked>
-            <span>Prévia Ativa</span>
-          </label>
-        </div>
-
-        <div class="dsp-rack-body ed-acc-body" id="dspRackBody">
-        <div class="rack-scroll">
-          <!-- Master Gain & Speed -->
-          <div class="fx-module">
-            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModSpeed">
-              <span>Saída &amp; Velocidade</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
-            </div>
-            <div class="fx-module-body ed-acc-body" id="fxModSpeed">
-            <div class="control-row">
-              <label for="fxGain">Ganho <span class="val" id="valGain">0.0 dB</span></label>
-              <input type="range" id="fxGain" min="-24" max="24" step="0.5" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxPan">Balanço (Pan) <span class="val" id="valPan">Centro</span></label>
-              <input type="range" id="fxPan" min="-1" max="1" step="0.05" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxSpeed">Velocidade / Tom <span class="val" id="valSpeed">1.00x</span></label>
-              <input type="range" id="fxSpeed" min="0.5" max="2.0" step="0.05" value="1">
-            </div>
-            </div>
-          </div>
-
-          <!-- 3-Band EQ + Filters -->
-          <div class="fx-module">
-            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModEq">
-              <span>Equalizador Paramétrico</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
-            </div>
-            <div class="fx-module-body ed-acc-body" id="fxModEq">
-            <div class="control-row">
-              <label for="fxEqLow">Graves (100 Hz) <span class="val" id="valEqLow">0 dB</span></label>
-              <input type="range" id="fxEqLow" min="-15" max="15" step="0.5" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxEqMid">Médios (1 kHz) <span class="val" id="valEqMid">0 dB</span></label>
-              <input type="range" id="fxEqMid" min="-15" max="15" step="0.5" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxEqHigh">Agudos (8 kHz) <span class="val" id="valEqHigh">0 dB</span></label>
-              <input type="range" id="fxEqHigh" min="-15" max="15" step="0.5" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxHpf">Corte Graves (HPF) <span class="val" id="valHpf">20 Hz</span></label>
-              <input type="range" id="fxHpf" min="20" max="500" step="5" value="20">
-            </div>
-            <div class="control-row">
-              <label for="fxLpf">Corte Agudos (LPF) <span class="val" id="valLpf">20000 Hz</span></label>
-              <input type="range" id="fxLpf" min="1000" max="20000" step="100" value="20000">
-            </div>
-            </div>
-          </div>
-
-          <!-- Dynamics Compressor -->
-          <div class="fx-module">
-            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModComp">
-              <span>Compressor Dinâmico</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
-            </div>
-            <div class="fx-module-body ed-acc-body" id="fxModComp">
-            <div class="control-row">
-              <label for="fxCompThresh">Threshold <span class="val" id="valCompThresh">0 dB</span></label>
-              <input type="range" id="fxCompThresh" min="-50" max="0" step="1" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxCompRatio">Ratio <span class="val" id="valCompRatio">1:1</span></label>
-              <input type="range" id="fxCompRatio" min="1" max="20" step="0.5" value="1">
-            </div>
-            </div>
-          </div>
-
-          <!-- Spatial: Delay & Reverb -->
-          <div class="fx-module">
-            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModSpace">
-              <span>Espacialização (Eco &amp; Reverb)</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
-            </div>
-            <div class="fx-module-body ed-acc-body" id="fxModSpace">
-            <div class="control-row">
-              <label for="fxDelayMix">Eco (Delay Mix) <span class="val" id="valDelayMix">0%</span></label>
-              <input type="range" id="fxDelayMix" min="0" max="0.8" step="0.02" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxDelayTime">Tempo do Eco <span class="val" id="valDelayTime">250 ms</span></label>
-              <input type="range" id="fxDelayTime" min="50" max="1000" step="10" value="250">
-            </div>
-            <div class="control-row">
-              <label for="fxReverbMix">Reverb de Sala <span class="val" id="valReverbMix">0%</span></label>
-              <input type="range" id="fxReverbMix" min="0" max="0.85" step="0.02" value="0">
-            </div>
-            </div>
-          </div>
-
-          <!-- 6 Creative & Modulation Effects -->
-          <div class="fx-module">
-            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModMod">
-              <span>Modulação &amp; Criativos</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
-            </div>
-            <div class="fx-module-body ed-acc-body" id="fxModMod">
-            <div class="control-row">
-              <label for="fxChorus">Chorus <span class="val" id="valChorus">0%</span></label>
-              <input type="range" id="fxChorus" min="0" max="0.9" step="0.02" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxTremolo">Tremolo (Pulso) <span class="val" id="valTremolo">0%</span></label>
-              <input type="range" id="fxTremolo" min="0" max="1" step="0.02" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxTreble">Brilho Agudos <span class="val" id="valTreble">0 dB</span></label>
-              <input type="range" id="fxTreble" min="0" max="15" step="0.5" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxDrive">Overdrive (Drive) <span class="val" id="valDrive">0%</span></label>
-              <input type="range" id="fxDrive" min="0" max="1" step="0.02" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxAutopan">8D Auto-Pan <span class="val" id="valAutopan">0%</span></label>
-              <input type="range" id="fxAutopan" min="0" max="1" step="0.02" value="0">
-            </div>
-            <div class="control-row">
-              <label for="fxSubbass">Subgrave (55 Hz) <span class="val" id="valSubbass">0 dB</span></label>
-              <input type="range" id="fxSubbass" min="0" max="15" step="0.5" value="0">
-            </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="sidebar-footer">
-          <button class="btn btn-secondary" id="btnResetFx">Resetar Rack</button>
-          <button class="btn btn-primary" id="btnApplyFx" disabled>Aplicar ao Áudio</button>
-        </div>
-        </div>
-      </aside>
-    </main>
-
-    <!-- Pro Music Player View -->
-    <main class="player-view" id="playerView">
-      <div class="player-mode-bar">
-        <div class="mode-pill-group" role="tablist" aria-label="Modo do Player">
-          <button class="mode-pill active" id="plModeSimpleBtn" type="button" data-pl-mode="simple" title="Visualização simples e direta (atalho P)">Player Simples</button>
-          <button class="mode-pill" id="plModeMasterBtn" type="button" data-pl-mode="master" title="Console Master 4 Bandas EQ, Saturação Analógica e Knobs Rotativos">Master Rack EQ</button>
-          <button class="mode-pill" id="plModeMixerBtn" type="button" data-pl-mode="mixer" title="Mesa de Som Profissional com 2 Decks, EQ 3 bandas, Crossfader e Pads">Mesa de Som Pro</button>
-          <button class="mode-pill" id="plModeProBtn" type="button" data-pl-mode="pro" title="Mesa de DJ Profissional completa com 2 Decks, Waveforms, Hot Cues, Loops, Sync e Mixer (atalho P)">Mesa DJ Pro</button>
-        </div>
-        <div class="player-mode-actions">
-          <label class="sync-mode-wrap" title="Define se Player Simples, Master EQ, Mesa Pro e DJ Pro usam a mesma música, mesma lista ou listas independentes">
-            <span class="sync-lbl">Sync:</span>
-            <select id="plSyncModeSelect" class="sync-select" aria-label="Modo de Sincronização">
-              <option value="sync-track" selected>🔗 Mesma Música</option>
-              <option value="sync-list">📋 Mesma Lista</option>
-              <option value="independent">🔀 Independentes</option>
-            </select>
-          </label>
-          <button class="tool-btn active" id="plShortcutsToggle" type="button" aria-pressed="true" title="Ativar/Desativar atalhos de teclado no computador">⌨ Atalhos: ON</button>
-          <button class="tool-btn" id="plBtnShortcutsHelp" type="button" title="Ver e configurar teclas de atalho">? Configurar Atalhos</button>
         </div>
       </div>
 
-      <!-- Mobile Quick Section Switcher (visible <= 960px) -->
-      <div class="pl-mobile-nav" id="plMobileNav" role="tablist" aria-label="Navegação Mobile">
-        <button class="pl-mob-tab active" type="button" data-mob-tab="both">Player + Lista</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="deck">Tocando</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="master">Master EQ</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="mixer">Mesa</button>
-        <button class="pl-mob-tab" type="button" data-mob-tab="list">Lista</button>
+      <a href="#potencialidades" class="scroll-hint" aria-label="Rolar para recursos">
+        <span>Explorar</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </a>
+    </section>
+
+    <!-- Trust / Spec Ticker -->
+    <section class="ticker-section" aria-label="Tecnologias e diferenciais">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span>Web Audio API Nativa</span>
+          <span class="sep">✦</span>
+          <span>Offline-First PWA</span>
+          <span class="sep">✦</span>
+          <span>Windows Desktop (Electron)</span>
+          <span class="sep">✦</span>
+          <span>Android APK</span>
+          <span class="sep">✦</span>
+          <span>MP3 128–320 kbps</span>
+          <span class="sep">✦</span>
+          <span>WAV 16 / 24 / 32-bit Float</span>
+          <span class="sep">✦</span>
+          <span>FLAC &amp; AIFF Sem Perdas</span>
+          <span class="sep">✦</span>
+          <span>Console DJ Dual-Deck</span>
+          <span class="sep">✦</span>
+        </div>
+        <div class="ticker-group" aria-hidden="true">
+          <span>Web Audio API Nativa</span>
+          <span class="sep">✦</span>
+          <span>Offline-First PWA</span>
+          <span class="sep">✦</span>
+          <span>Windows Desktop (Electron)</span>
+          <span class="sep">✦</span>
+          <span>Android APK</span>
+          <span class="sep">✦</span>
+          <span>MP3 128–320 kbps</span>
+          <span class="sep">✦</span>
+          <span>WAV 16 / 24 / 32-bit Float</span>
+          <span class="sep">✦</span>
+          <span>FLAC &amp; AIFF Sem Perdas</span>
+          <span class="sep">✦</span>
+          <span>Console DJ Dual-Deck</span>
+          <span class="sep">✦</span>
+        </div>
       </div>
+    </section>
 
-      <div class="player-layout" id="playerLayout">
-        <!-- Left Deck (Simple Mode): Now Playing & Controls -->
-        <section class="player-deck" id="plSimpleDeck">
-          <div class="deck-track-header">
-            <span class="deck-badge" id="playerFormatBadge">PLAYER PRO 3.0</span>
-            <h2 id="playerTrackTitle">Nenhuma música selecionada</h2>
-            <p id="playerTrackMeta">Adicione faixas na lista ao lado para começar</p>
-          </div>
+    <!-- Core Capabilities (Bento Grid) -->
+    <section class="section" id="potencialidades">
+      <div class="container">
+        <div class="section-head reveal-up">
+          <span class="section-tag">Potencialidades</span>
+          <h2>Um estúdio completo, projetado para <span class="text-gradient">fluidez extrema</span>.</h2>
+          <p>Cada módulo foi construído para responder instantaneamente, sem filas em nuvem, sem limites de tamanho de arquivo e com visual cinematográfico.</p>
+        </div>
 
-          <div class="deck-art-wrap">
-            <img id="playerCoverArt" class="player-cover-art hidden" alt="Capa do álbum ou artista">
-            <div class="player-cover-scrim" aria-hidden="true"></div>
-            <canvas id="playerVisualizer" class="player-visualizer"></canvas>
-          </div>
-
-          <div class="vis-mode-bar" id="plVisBar" title="Escolha o efeito visual das ondas de som">
-            <button class="vis-pill active" data-vis="bars">1. Barras</button>
-            <button class="vis-pill" data-vis="wave">2. Onda</button>
-            <button class="vis-pill" data-vis="mirror">3. Espelho</button>
-            <button class="vis-pill" data-vis="circle">4. Circular</button>
-            <button class="vis-pill" data-vis="led">5. LED</button>
-          </div>
-
-          <div class="deck-seek-wrap">
-            <span class="mono-time" id="playerCurTime">00:00</span>
-            <input type="range" id="playerSeek" min="0" max="100" step="0.1" value="0" disabled>
-            <span class="mono-time" id="playerTotTime">00:00</span>
-          </div>
-
-          <div class="deck-controls">
-            <button class="icon-btn" id="plBtnShuffle" title="Ordem Aleatória (Shuffle)" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-            </button>
-            <button class="icon-btn" id="plBtnPrev" title="Faixa Anterior" disabled>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-            </button>
-            <button class="icon-btn play-btn player-main-play" id="plBtnPlayPause" title="Tocar / Pausar" disabled>
-              <svg id="plIconPlay" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              <svg id="plIconPause" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            </button>
-            <button class="icon-btn" id="plBtnStop" title="Parar" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-            </button>
-            <button class="icon-btn" id="plBtnNext" title="Próxima Faixa" disabled>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-            </button>
-            <button class="icon-btn" id="plBtnRepeat" title="Modo de Repetição: Desligado" data-repeat="off">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg>
-            </button>
-          </div>
-
-          <!-- Smartphone / Tablet Quick Tool Icon Grid -->
-          <div class="pl-quick-tools" aria-label="Atalhos de Recursos">
-            <button class="pl-qt-btn" type="button" data-quick-tool="master">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-              <span>Master EQ</span>
-            </button>
-            <button class="pl-qt-btn" type="button" data-quick-tool="mixer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="8" x2="8" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="16" y1="8" x2="16" y2="16"/></svg>
-              <span>Mesa Pro</span>
-            </button>
-            <button class="pl-qt-btn" type="button" data-quick-tool="dj">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>
-              <span>DJ Pro</span>
-            </button>
-            <button class="pl-qt-btn" type="button" data-quick-tool="list">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
-              <span>Lista</span>
-            </button>
-            <button class="pl-qt-btn" type="button" data-quick-tool="editor">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-              <span>Editor</span>
-            </button>
-            <button class="pl-qt-btn" type="button" data-quick-tool="converter">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5"/></svg>
-              <span>Converter</span>
-            </button>
-          </div>
-
-          <button class="tool-btn pl-mobile-fx-toggle" id="plMobileFxToggle" type="button" aria-expanded="false">⚙ Equalizador, Volume &amp; Efeitos Ao Vivo</button>
-          <div class="deck-extras">
-            <div class="extra-row">
-              <button class="icon-btn-sm" id="plBtnMute" title="Mudo">🔊</button>
-              <input type="range" id="plVolume" min="0" max="1" step="0.02" value="0.85" title="Volume">
-              <span class="val mono-time" id="plValVolume">85%</span>
+        <div class="bento-grid">
+          <!-- Card 1: Master Rack (wide) -->
+          <article class="bento-card bento-wide tilt-card reveal-up" data-accent="magenta">
+            <div class="card-glow" aria-hidden="true"></div>
+            <div class="card-icon icon-magenta">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+                <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+                <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+              </svg>
             </div>
-            <div class="extra-grid">
-              <div class="form-group">
-                <label for="plEqPreset">Equalizador</label>
-                <select id="plEqPreset">
-                  <option value="flat">Flat (Original)</option>
-                  <option value="bass">Bass Boost (Graves)</option>
-                  <option value="vocal">Vocal / Podcast</option>
-                  <option value="rock">Rock / Energia</option>
-                  <option value="electronic">Eletrônica</option>
-                  <option value="classical">Clássica / Acústica</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="plSpeed">Velocidade</label>
-                <select id="plSpeed">
-                  <option value="0.75">0.75x</option>
-                  <option value="1" selected>1.00x (Normal)</option>
-                  <option value="1.25">1.25x</option>
-                  <option value="1.5">1.50x</option>
-                </select>
-              </div>
+            <div class="card-body">
+              <span class="card-kicker">Masterização Harmônica</span>
+              <h3>Master Rack de 4 Bandas</h3>
+              <p>Equalizador colorido de precisão (<strong>LOW</strong>, <strong>LOW-MID</strong>, <strong>HIGH-MID</strong> e <strong>AIR/HI</strong>) com caráter selecionável por banda, saturação analógica <em>Tape / Tube / Transfo</em>, modos Stereo / Mid / Side, filtros HP/LP e medidores VU em tempo real.</p>
+              <ul class="pill-list">
+                <li>Solo &amp; Mute por banda</li>
+                <li>Presets instantâneos</li>
+                <li>Espectro 4 cores</li>
+                <li>Drive Central</li>
+              </ul>
             </div>
+          </article>
 
-            <!-- 5 Live Effect Models Tray -->
-            <div class="pl-fx-tray">
-              <div class="pl-fx-header">
-                <span>Efeitos Ao Vivo (Não altera o arquivo)</span>
-                <span class="val mono-time" id="plFxIntensityVal">50%</span>
-              </div>
-              <div class="pl-fx-grid" id="plFxGrid">
-                <button class="pl-fx-btn" data-fx="reverb" aria-pressed="false" title="Reverb de Sala">1. Reverb Sala</button>
-                <button class="pl-fx-btn" data-fx="delay" aria-pressed="false" title="Eco / Delay">2. Eco / Delay</button>
-                <button class="pl-fx-btn" data-fx="bass" aria-pressed="false" title="Reforço de Graves">3. Bass Boost</button>
-                <button class="pl-fx-btn" data-fx="spatial" aria-pressed="false" title="Estéreo Amplo">4. Estéreo Wide</button>
-                <button class="pl-fx-btn" data-fx="lofi" aria-pressed="false" title="Filtro Rádio / Lo-Fi">5. Lo-Fi Rádio</button>
-                <button class="pl-fx-btn" data-fx="chorus" aria-pressed="false" title="Chorus / Modulação">6. Chorus</button>
-                <button class="pl-fx-btn" data-fx="tremolo" aria-pressed="false" title="Tremolo Rítmico">7. Tremolo</button>
-                <button class="pl-fx-btn" data-fx="treble" aria-pressed="false" title="Brilho nos Agudos">8. Brilho Agudos</button>
-                <button class="pl-fx-btn" data-fx="drive" aria-pressed="false" title="Saturação / Overdrive">9. Overdrive</button>
-                <button class="pl-fx-btn" data-fx="autopan" aria-pressed="false" title="Movimento 8D Esquerda/Direita">10. 8D Auto-Pan</button>
-                <button class="pl-fx-btn" data-fx="subbass" aria-pressed="false" title="Subgrave Profundo (55 Hz)">11. Subgrave</button>
-              </div>
-              <input type="range" id="plFxIntensity" min="0" max="1" step="0.05" value="0.5" title="Intensidade dos efeitos ao vivo">
+          <!-- Card 2: DJ Console -->
+          <article class="bento-card tilt-card reveal-up" data-accent="violet">
+            <div class="card-glow" aria-hidden="true"></div>
+            <div class="card-icon icon-violet">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
+                <path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
+              </svg>
             </div>
-          </div>
-        </section>
-
-        <!-- Master Rack EQ & Analog Console (PureMix + Astral + Hardware Kit inspired) -->
-        <section class="master-rack-panel hidden" id="plMasterRackPanel" aria-label="Master Rack 4 Bandas e Saturação Analógica">
-          <div class="mr-header">
-            <div class="mr-title-group">
-              <span class="deck-badge">MASTER RACK 3.0</span>
-              <span class="mr-title">4-Band Harmonic Console</span>
+            <div class="card-body">
+              <span class="card-kicker">Performance ao Vivo</span>
+              <h3>Console DJ Dual-Deck</h3>
+              <p>Auto-BPM e Beatgrid, waveforms paralelas, Jog Wheels de vinil interativas, 4 Hot Cues, Loops automáticos, Beat Sync, Key Lock, filtros bipolares, EQ Kill, Crossfader e gravação de set ao vivo.</p>
+              <ul class="pill-list">
+                <li>Auto-Mix</li>
+                <li>PFL Cue</li>
+                <li>Tap Tempo</li>
+              </ul>
             </div>
-            <div class="mr-presets" role="group" aria-label="Presets Rápidos">
-              <button class="mr-preset-pill active" type="button" data-mr-preset="flat">FLAT</button>
-              <button class="mr-preset-pill" type="button" data-mr-preset="vocals">VOCALS</button>
-              <button class="mr-preset-pill" type="button" data-mr-preset="bass">BASS</button>
-              <button class="mr-preset-pill" type="button" data-mr-preset="smooth">SMOOTH</button>
-              <button class="mr-preset-pill" type="button" data-mr-preset="lowend">LOW END</button>
+          </article>
+
+          <!-- Card 3: Player -->
+          <article class="bento-card tilt-card reveal-up" data-accent="cyan">
+            <div class="card-glow" aria-hidden="true"></div>
+            <div class="card-icon icon-cyan">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
+              </svg>
             </div>
-          </div>
-
-          <div class="mr-spectrum-wrap">
-            <canvas id="mrSpectrumCanvas" class="mr-spectrum-canvas"></canvas>
-          </div>
-
-          <div class="mr-bands-grid">
-            <div class="mr-band-card mr-band-0">
-              <div class="mr-band-top"><span>LOW 110Hz</span><span id="mrBandVal0">+0.0 dB</span></div>
-              <input class="mr-band-slider" id="mrBandSlider0" type="range" min="-12" max="12" step="0.5" value="0">
-              <button class="mr-mode-switch" id="mrBandMode0" type="button" title="Alternar caráter">
-                <span>thick</span><span class="active">punch</span>
-              </button>
-              <div class="mr-sm-row">
-                <button class="mr-sm-btn" id="mrBandSolo0" type="button" title="Solo Low">S</button>
-                <button class="mr-sm-btn mute" id="mrBandMute0" type="button" title="Mute Low">M</button>
-              </div>
+            <div class="card-body">
+              <span class="card-kicker">Tela Principal</span>
+              <h3>Player &amp; Visualizadores</h3>
+              <p>Organização alfabética (A–Z), varredura de pastas, capas embutidas sob as ondas, exportação de playlists <code>.M3U</code> e 5 estilos gráficos: Barras, Onda, Espelho, Circular e LED.</p>
+              <ul class="pill-list">
+                <li>11 Efeitos ao Vivo</li>
+                <li>Capa Dinâmica</li>
+                <li>Export .M3U</li>
+              </ul>
             </div>
+          </article>
 
-            <div class="mr-band-card mr-band-1">
-              <div class="mr-band-top"><span>L-MID 520Hz</span><span id="mrBandVal1">+0.0 dB</span></div>
-              <input class="mr-band-slider" id="mrBandSlider1" type="range" min="-12" max="12" step="0.5" value="0">
-              <button class="mr-mode-switch" id="mrBandMode1" type="button" title="Alternar caráter">
-                <span>gentle</span><span class="active">warm</span>
-              </button>
-              <div class="mr-sm-row">
-                <button class="mr-sm-btn" id="mrBandSolo1" type="button" title="Solo Low-Mid">S</button>
-                <button class="mr-sm-btn mute" id="mrBandMute1" type="button" title="Mute Low-Mid">M</button>
-              </div>
+          <!-- Card 4: Non-destructive Editor -->
+          <article class="bento-card tilt-card reveal-up" data-accent="warm">
+            <div class="card-glow" aria-hidden="true"></div>
+            <div class="card-icon icon-warm">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M2 12h3l2-6 3 12 3-14 3 10 2-4h4"/>
+              </svg>
             </div>
-
-            <div class="mr-band-card mr-band-2">
-              <div class="mr-band-top"><span>H-MID 2.4kHz</span><span id="mrBandVal2">+0.0 dB</span></div>
-              <input class="mr-band-slider" id="mrBandSlider2" type="range" min="-12" max="12" step="0.5" value="0">
-              <button class="mr-mode-switch" id="mrBandMode2" type="button" title="Alternar caráter">
-                <span>flipped</span><span class="active">direct</span>
-              </button>
-              <div class="mr-sm-row">
-                <button class="mr-sm-btn" id="mrBandSolo2" type="button" title="Solo High-Mid">S</button>
-                <button class="mr-sm-btn mute" id="mrBandMute2" type="button" title="Mute High-Mid">M</button>
-              </div>
+            <div class="card-body">
+              <span class="card-kicker">Precisão Cirúrgica</span>
+              <h3>Editor Não-Destrutivo</h3>
+              <p>Forma de onda interativa com zoom e seleção, corte, cópia, cola, silêncio, fade S-curve (in/out), normalização, reversão, histórico Undo/Redo e gravação direta pelo microfone.</p>
+              <ul class="pill-list">
+                <li>Undo / Redo</li>
+                <li>Microfone</li>
+                <li>Fade S-Curve</li>
+              </ul>
             </div>
+          </article>
 
-            <div class="mr-band-card mr-band-3">
-              <div class="mr-band-top"><span>AIR 9.2kHz</span><span id="mrBandVal3">+0.0 dB</span></div>
-              <input class="mr-band-slider" id="mrBandSlider3" type="range" min="-12" max="12" step="0.5" value="0">
-              <button class="mr-mode-switch" id="mrBandMode3" type="button" title="Alternar caráter">
-                <span>excite</span><span class="active">smooth</span>
-              </button>
-              <div class="mr-sm-row">
-                <button class="mr-sm-btn" id="mrBandSolo3" type="button" title="Solo Air">S</button>
-                <button class="mr-sm-btn mute" id="mrBandMute3" type="button" title="Mute Air">M</button>
-              </div>
+          <!-- Card 5: Batch Converter (wide) -->
+          <article class="bento-card bento-wide tilt-card reveal-up" data-accent="cyan">
+            <div class="card-glow" aria-hidden="true"></div>
+            <div class="card-icon icon-cyan">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+              </svg>
             </div>
-          </div>
-
-          <div class="mr-console-deck">
-            <div class="mr-vu-col">
-              <span class="mr-vu-lbl">IN</span>
-              <div class="mr-vu-track"><div class="mr-vu-fill" id="mrVuIn"></div></div>
-              <span class="mr-vu-db" id="mrVuInDb">-∞ dB</span>
+            <div class="card-body">
+              <span class="card-kicker">Produtividade em Escala</span>
+              <h3>Conversor em Lote Offline</h3>
+              <p>Processe dezenas de faixas localmente com reamostragem e aplicação de efeitos em lote. Converta entre <strong>MP3</strong> (128–320 kbps), <strong>WAV</strong> (16/24/32f), <strong>FLAC</strong>, <strong>AIFF</strong>, <strong>OGG Opus</strong>, <strong>AU</strong>, <strong>WAV μ-Law</strong> e <strong>RAW PCM</strong> sem depender de servidores externos.</p>
+              <ul class="pill-list">
+                <li>Resample Offline</li>
+                <li>FX em Lote</li>
+                <li>Sem Limite de Fila</li>
+                <li>100% Local</li>
+              </ul>
             </div>
+          </article>
 
-            <div class="mr-center-stage">
-              <div class="mr-center-row">
-                <div class="mr-stereo-col">
-                  <button class="mr-dot-btn" type="button" data-stereo-mode="mid">MID</button>
-                  <button class="mr-dot-btn" type="button" data-stereo-mode="side">SIDE</button>
-                  <button class="mr-dot-btn active" type="button" data-stereo-mode="stereo">STEREO</button>
-                  <button class="mr-dot-btn" type="button" data-stereo-mode="ms">M + S</button>
-                </div>
-
-                <div class="mr-knob-wrap">
-                  <div class="mr-knob mr-knob-lg" id="mrKnobMaster" title="Arraste para cima/baixo ou role o mouse (duplo clique para resetar)">
-                    <svg viewBox="0 0 100 100">
-                      <defs>
-                        <linearGradient id="mrArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stop-color="#fb923c"/>
-                          <stop offset="40%" stop-color="#ec4899"/>
-                          <stop offset="72%" stop-color="#8b5cf6"/>
-                          <stop offset="100%" stop-color="#38bdf8"/>
-                        </linearGradient>
-                      </defs>
-                      <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
-                      <circle class="mr-knob-arc" cx="50" cy="50" r="44"/>
-                    </svg>
-                    <div class="mr-knob-cap">
-                      <div class="mr-knob-dial"></div>
-                      <span class="mr-knob-val">50%</span>
-                    </div>
-                  </div>
-                  <span class="mr-knob-lbl">INTENSITY</span>
-                </div>
-
-                <div class="mr-util-col">
-                  <button class="mr-round-btn" id="mrFxOnlyBtn" type="button" title="Ouvir somente harmônicos/saturação">FX<br>ONLY</button>
-                  <button class="mr-round-btn active" id="mrGainMngtBtn" type="button" title="Compensação automática de ganho">GAIN<br>MNGT</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="mr-vu-col">
-              <span class="mr-vu-lbl">OUT</span>
-              <div class="mr-vu-track"><div class="mr-vu-fill out" id="mrVuOut"></div></div>
-              <span class="mr-vu-db" id="mrVuOutDb">-∞ dB</span>
-            </div>
-
-            <div class="mr-astral-col">
-              <div class="mr-power-wrap">
-                <button class="mr-power-btn active" id="mrPowerBtn" type="button" aria-pressed="true" title="Ligar / Bypass Master Rack">⏻ <span id="mrPowerLabel">ON</span></button>
-                <span class="mr-led-dot on" id="mrPowerLed" title="Status do Rack"></span>
-                <button class="tool-btn" id="mrResetAllBtn" type="button" title="Resetar Master Rack">Reset</button>
-              </div>
-              <div class="mr-faders-row">
-                <div class="mr-fader-unit">
-                  <span class="mr-fader-val" id="mrFaderVolVal">100%</span>
-                  <input id="mrFaderVol" type="range" min="0" max="120" step="1" value="100" title="Volume Master">
-                  <span class="mr-fader-lbl">VOL</span>
-                </div>
-                <div class="mr-fader-unit">
-                  <span class="mr-fader-val" id="mrFaderTrebleVal">+0 dB</span>
-                  <input id="mrFaderTreble" type="range" min="-12" max="12" step="1" value="0" title="Brilho Agudos">
-                  <span class="mr-fader-lbl">TREBLE</span>
-                </div>
-                <div class="mr-fader-unit">
-                  <span class="mr-fader-val" id="mrFaderEchoVal">0%</span>
-                  <input id="mrFaderEcho" type="range" min="0" max="100" step="1" value="0" title="Eco / Ambiente">
-                  <span class="mr-fader-lbl">ECHO</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mr-bottom-row">
-            <div class="mr-knob-wrap">
-              <div class="mr-knob" id="mrKnobHp" title="Filtro High-Pass (corte de subgraves)">
-                <svg viewBox="0 0 100 100">
-                  <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
-                  <circle class="mr-knob-arc mr-knob-arc-cyan" cx="50" cy="50" r="44"/>
-                </svg>
-                <div class="mr-knob-cap">
-                  <div class="mr-knob-dial"></div>
-                  <span class="mr-knob-val">20 Hz</span>
-                </div>
-              </div>
-              <span class="mr-knob-lbl">High-Pass</span>
-            </div>
-
-            <div class="mr-knob-wrap">
-              <div class="mr-knob" id="mrKnobLp" title="Filtro Low-Pass (corte de agudos)">
-                <svg viewBox="0 0 100 100">
-                  <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
-                  <circle class="mr-knob-arc mr-knob-arc-cyan" cx="50" cy="50" r="44"/>
-                </svg>
-                <div class="mr-knob-cap">
-                  <div class="mr-knob-dial"></div>
-                  <span class="mr-knob-val">20.0k</span>
-                </div>
-              </div>
-              <span class="mr-knob-lbl">Low-Pass</span>
-            </div>
-
-            <div class="mr-sat-group">
-              <div class="mr-knob-wrap">
-                <div class="mr-knob" id="mrKnobSat" title="Saturação Analógica">
-                  <svg viewBox="0 0 100 100">
-                    <circle class="mr-knob-track" cx="50" cy="50" r="44"/>
-                    <circle class="mr-knob-arc" cx="50" cy="50" r="44"/>
-                  </svg>
-                  <div class="mr-knob-cap">
-                    <div class="mr-knob-dial"></div>
-                    <span class="mr-knob-val">0%</span>
-                  </div>
-                </div>
-                <span class="mr-knob-lbl">Saturation</span>
-              </div>
-              <div class="mr-sat-modes">
-                <button class="mr-dot-btn" type="button" data-sat-mode="tape">TAPE</button>
-                <button class="mr-dot-btn active" type="button" data-sat-mode="tube">TUBE</button>
-                <button class="mr-dot-btn" type="button" data-sat-mode="transfo">TRANSFO</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Classic 3-Column Pro Mixer (Mesa de Som Pro) -->
-        <section class="pro-mixer-panel classic-mixer-panel hidden" id="plClassicMixerPanel" aria-label="Mesa de Som Profissional">
-          <div class="pro-mixer-header">
-            <span class="deck-badge">MESA DE SOM PRO</span>
-            <span class="pro-mixer-subtitle">2 Decks • EQ 3 Bandas • Crossfader • Pads Ao Vivo</span>
-          </div>
-
-          <div class="mixer-strips-grid">
-            <!-- Channel A -->
-            <div class="channel-strip" data-ch="A">
-              <div class="ch-title">CANAL A</div>
-              <div class="ch-knobs">
-                <label class="ch-knob-row"><span>Gain</span><input type="range" id="smxGainA" min="0" max="2" step="0.05" value="1"></label>
-                <label class="ch-knob-row"><span>Agudo</span><input type="range" id="smxHighA" min="-15" max="15" step="0.5" value="0"></label>
-                <label class="ch-knob-row"><span>Médio</span><input type="range" id="smxMidA" min="-15" max="15" step="0.5" value="0"></label>
-                <label class="ch-knob-row"><span>Grave</span><input type="range" id="smxLowA" min="-15" max="15" step="0.5" value="0"></label>
-                <label class="ch-knob-row"><span>Pan</span><input type="range" id="smxPanA" min="-1" max="1" step="0.05" value="0"></label>
-              </div>
-              <div class="ch-buttons">
-                <button class="ch-btn" id="smxMuteA" type="button" aria-pressed="false" title="Mutar Canal A">M</button>
-                <button class="ch-btn" id="smxSoloA" type="button" aria-pressed="false" title="Solo Canal A">S</button>
-                <button class="ch-btn" id="smxResetEqA" type="button" title="Resetar EQ Canal A">EQ0</button>
-              </div>
-              <div class="ch-fader-vu">
-                <div class="vu-meter"><div class="vu-fill" id="smxVuA"></div></div>
-                <input type="range" class="fader-vertical" id="smxFaderA" min="0" max="1.2" step="0.02" value="1" title="Fader Canal A">
-              </div>
-              <div class="ch-db-label mono-time" id="smxFaderAVal">100%</div>
-            </div>
-
-            <!-- Master Bus -->
-            <div class="channel-strip master-strip">
-              <div class="ch-title">MASTER</div>
-              <div class="master-controls">
-                <button class="ch-btn active" id="smxLimiterBtn" type="button" aria-pressed="true" title="Limiter anti-clipping na saída Master">LIMITER ON</button>
-                <button class="ch-btn" id="smxResetAllBtn" type="button" title="Resetar toda a mesa">RESET MESA</button>
-              </div>
-              <div class="ch-fader-vu master-vu-wrap">
-                <div class="vu-meter"><div class="vu-fill" id="smxVuMasterL"></div></div>
-                <input type="range" class="fader-vertical" id="smxFaderMaster" min="0" max="1.2" step="0.02" value="0.9" title="Volume Master">
-                <div class="vu-meter"><div class="vu-fill" id="smxVuMasterR"></div></div>
-              </div>
-              <div class="ch-db-label mono-time" id="smxFaderMasterVal">90%</div>
-            </div>
-
-            <!-- Channel B -->
-            <div class="channel-strip" data-ch="B">
-              <div class="ch-title">CANAL B</div>
-              <div class="ch-knobs">
-                <label class="ch-knob-row"><span>Gain</span><input type="range" id="smxGainB" min="0" max="2" step="0.05" value="1"></label>
-                <label class="ch-knob-row"><span>Agudo</span><input type="range" id="smxHighB" min="-15" max="15" step="0.5" value="0"></label>
-                <label class="ch-knob-row"><span>Médio</span><input type="range" id="smxMidB" min="-15" max="15" step="0.5" value="0"></label>
-                <label class="ch-knob-row"><span>Grave</span><input type="range" id="smxLowB" min="-15" max="15" step="0.5" value="0"></label>
-                <label class="ch-knob-row"><span>Pan</span><input type="range" id="smxPanB" min="-1" max="1" step="0.05" value="0"></label>
-              </div>
-              <div class="ch-buttons">
-                <button class="ch-btn" id="smxMuteB" type="button" aria-pressed="false" title="Mutar Canal B">M</button>
-                <button class="ch-btn" id="smxSoloB" type="button" aria-pressed="false" title="Solo Canal B">S</button>
-                <button class="ch-btn" id="smxResetEqB" type="button" title="Resetar EQ Canal B">EQ0</button>
-              </div>
-              <div class="ch-fader-vu">
-                <div class="vu-meter"><div class="vu-fill" id="smxVuB"></div></div>
-                <input type="range" class="fader-vertical" id="smxFaderB" min="0" max="1.2" step="0.02" value="1" title="Fader Canal B">
-              </div>
-              <div class="ch-db-label mono-time" id="smxFaderBVal">100%</div>
-            </div>
-          </div>
-
-          <!-- Crossfader -->
-          <div class="crossfader-box">
-            <div class="crossfader-labels">
-              <span>DECK A</span>
-              <button class="tool-btn" id="smxCrossCenterBtn" type="button" title="Centralizar Crossfader (50/50)">CROSSFADER (Centro)</button>
-              <span>DECK B</span>
-            </div>
-            <input type="range" id="smxCrossfader" min="-1" max="1" step="0.02" value="-1" title="Crossfader entre Deck A e Deck B">
-          </div>
-
-          <!-- Deck B Mini Transport -->
-          <div class="deck-b-box">
-            <div class="deck-b-top">
+          <!-- Card 6: Studio Tools -->
+          <article class="bento-card bento-full tilt-card reveal-up" data-accent="magenta">
+            <div class="card-glow" aria-hidden="true"></div>
+            <div class="studio-suite-grid">
               <div>
-                <span class="deck-badge deck-b-badge">DECK B</span>
-                <strong id="deckBTitle">Nenhuma faixa no Deck B</strong>
-              </div>
-              <div class="deck-b-load-btns">
-                <button class="tool-btn" id="deckBLoadSelBtn" type="button" title="Carregar faixa selecionada da playlist no Deck B">Usar Selecionada</button>
-                <label class="tool-btn file-label" for="deckBFileInput" title="Abrir arquivo direto no Deck B">Abrir</label>
-                <input type="file" id="deckBFileInput" accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-              </div>
-            </div>
-            <div class="deck-seek-wrap">
-              <span class="mono-time" id="deckBCurTime">00:00</span>
-              <input type="range" id="deckBSeek" min="0" max="100" step="0.1" value="0" disabled>
-              <span class="mono-time" id="deckBTotTime">00:00</span>
-            </div>
-            <div class="deck-b-controls">
-              <button class="tool-btn" id="deckBCueBtn" type="button" disabled title="Voltar ao início (Cue)">CUE</button>
-              <button class="btn btn-primary btn-sm" id="deckBPlayBtn" type="button" disabled title="Tocar / Pausar Deck B (atalho B)">▶ Play B</button>
-              <button class="tool-btn" id="deckBStopBtn" type="button" disabled title="Parar Deck B">■ Stop</button>
-              <select id="deckBSpeed" title="Velocidade / Pitch Deck B" aria-label="Velocidade Deck B">
-                <option value="0.75">0.75x</option>
-                <option value="0.9">0.90x</option>
-                <option value="1" selected>1.00x</option>
-                <option value="1.1">1.10x</option>
-                <option value="1.25">1.25x</option>
-                <option value="1.5">1.50x</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- 8 Live Soundboard / Sampler Pads -->
-          <div class="sampler-box">
-            <div class="sampler-header">
-              <span>Sampler / Vinhetas Ao Vivo (Teclas 1–8)</span>
-              <span class="sampler-hint">Clique 📁 para carregar áudio próprio no pad</span>
-            </div>
-            <div class="sampler-pads-grid" id="plSamplerGrid"></div>
-            <input type="file" id="plPadFileInput" accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-          </div>
-        </section>
-
-        <!-- Pro DJ Console (VirtualDJ-inspired, hidden in Simple & Mixer modes) -->
-        <section class="pro-mixer-panel hidden" id="plProMixerPanel" aria-label="Mesa de DJ Profissional">
-          <!-- Top Bar: Layouts, REC, Auto-Mix & Settings Dropdown -->
-          <div class="pro-mixer-header">
-            <div class="dj-brand-left">
-              <span class="deck-badge">MESA DJ PRO</span>
-              <div class="dj-layout-switcher" id="djLayoutSwitcher" role="group" aria-label="Disposição da Mesa DJ">
-                <button class="tool-btn active" type="button" data-layout="classic" aria-pressed="true" title="VirtualDJ Clássico: Decks + Mixer no topo e Playlist abaixo">1. VirtualDJ</button>
-                <button class="tool-btn" type="button" data-layout="split" aria-pressed="false" title="Lado a Lado: Mesa DJ à esquerda e Playlist fixa à direita">2. Lado a Lado</button>
-              </div>
-            </div>
-            <div class="dj-top-tools">
-              <button class="tool-btn active" id="djTogglePlaylistBtn" type="button" title="Mostrar ou ocultar a lista de músicas">Ocultar Playlist</button>
-              <button class="tool-btn dj-rec-btn" id="djRecBtn" type="button" title="Gravar Set DJ ao vivo (Master)">
-                <span class="rec-dot"></span> REC <span class="mono-time" id="djRecTimer">00:00</span>
-              </button>
-              <button class="tool-btn" id="djAutoMixBtn" type="button" title="Transição automática suave entre Deck A e Deck B">AUTO-MIX</button>
-              <details class="dj-more-menu">
-                <summary class="tool-btn" title="Opções avançadas da Mesa e Master">⚙ Mesa ▾</summary>
-                <div class="dj-more-popover dj-more-right">
-                  <label class="dj-pop-row">
-                    <span>Curva Crossfader</span>
-                    <select id="djCrossCurve" title="Curva do Crossfader">
-                      <option value="power" selected>Equal Power</option>
-                      <option value="blend">Smooth Blend</option>
-                      <option value="scratch">Scratch Cut</option>
-                    </select>
-                  </label>
-                  <label class="dj-pop-row">
-                    <span>Fone (CUE ↔ MST)</span>
-                    <input type="range" id="djCueMix" min="0" max="1" step="0.05" value="0.5">
-                  </label>
-                  <div class="dj-pop-actions">
-                    <button class="ch-btn active" id="mxLimiterBtn" type="button" aria-pressed="true">LIMITER ON</button>
-                    <button class="ch-btn" id="mxResetAllBtn" type="button">RESET MESA</button>
-                    <button class="ch-btn" id="djResetSizesBtn" type="button" title="Restaurar tamanhos padrão dos blocos">RESET TAM.</button>
-                  </div>
+                <div class="card-icon icon-magenta">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+                  </svg>
                 </div>
-              </details>
-            </div>
-          </div>
-
-          <!-- Parallel Dual Beatgrid Waveforms -->
-          <div class="dj-waveforms-rack" id="djWaveBlock">
-            <div class="dj-block-bar">
-              <span class="dj-block-tag">WAVEFORMS</span>
-              <div class="dj-block-sizer">
-                <button class="dj-sz-btn" type="button" data-resize="wave" data-dir="-1" title="Reduzir Waveforms">−</button>
-                <button class="dj-sz-btn" type="button" data-resize="wave" data-dir="1" title="Aumentar Waveforms">+</button>
-                <button class="dj-sz-btn" type="button" data-max="wave" title="Expandir/Restaurar Waveforms">⛶</button>
+                <span class="card-kicker">Suíte Studio Tools</span>
+                <h3>Ferramentas extras de estúdio em um clique</h3>
+                <p>Recursos pensados para criadores de conteúdo, músicos e produtores que precisam de agilidade sem abrir múltiplos programas.</p>
               </div>
-            </div>
-            <div class="dj-overview-row">
-              <div class="dj-overview-wrap">
-                <span class="dj-ov-tag deck-a-tag">A</span>
-                <canvas id="djOverviewA" class="dj-overview-canvas" title="Clique para navegar no Deck A"></canvas>
-              </div>
-              <div class="dj-overview-wrap">
-                <span class="dj-ov-tag deck-b-tag">B</span>
-                <canvas id="djOverviewB" class="dj-overview-canvas" title="Clique para navegar no Deck B"></canvas>
-              </div>
-            </div>
-            <canvas id="djParallelWave" class="dj-parallel-canvas" aria-label="Waveforms paralelas dos Decks A e B"></canvas>
-          </div>
-          <div class="dj-splitter-h" id="djSplitWave" title="Arraste para aumentar ou reduzir a altura das Waveforms"></div>
-
-          <!-- Main 3-Column VirtualDJ Hardware Grid: DECK A | PRO MIXER | DECK B -->
-          <div class="dj-hardware-grid">
-            <!-- DECK A -->
-            <div class="dj-deck-unit" id="djDeckA" data-deck="A">
-              <div class="dj-deck-head">
-                <div class="dj-deck-title-wrap">
-                  <span class="deck-badge deck-a-badge" id="djDeckBadgeA">A</span>
-                  <strong class="dj-deck-title" id="djDeckTitleA">Nenhuma faixa no Deck A</strong>
+              <div class="suite-features">
+                <div class="suite-item">
+                  <strong>Extração de Áudio de Vídeo</strong>
+                  <span>Separe a trilha sonora de vídeos localmente via Web Audio API e envie direto para a playlist ou exporte em MP3/FLAC/WAV.</span>
                 </div>
-                <div class="dj-deck-load-btns">
-                  <div class="dj-block-sizer">
-                    <button class="dj-sz-btn" type="button" data-resize="colA" data-dir="-1" title="Reduzir Deck A">−</button>
-                    <button class="dj-sz-btn" type="button" data-resize="colA" data-dir="1" title="Aumentar Deck A">+</button>
-                    <button class="dj-sz-btn" type="button" data-max="deckA" title="Expandir/Restaurar Deck A">⛶</button>
-                  </div>
-                  <button class="tool-btn" id="djLoadSelA" type="button" title="Carregar faixa selecionada no Deck A">Sel.</button>
-                  <label class="tool-btn file-label" for="djFileA" title="Abrir arquivo no Deck A">Abrir</label>
-                  <input type="file" id="djFileA" accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-                  <details class="dj-more-menu">
-                    <summary class="tool-btn" title="Opções do Deck A">⚙</summary>
-                    <div class="dj-more-popover">
-                      <div class="dj-pop-actions">
-                        <button class="ch-btn active" id="djKeyLockA" type="button" title="Key Lock (Manter Tom)">KEY LOCK</button>
-                        <button class="ch-btn" id="djHalfBpmA" type="button" disabled title="Metade do BPM">½x BPM</button>
-                        <button class="ch-btn" id="djDoubleBpmA" type="button" disabled title="Dobrar BPM">2x BPM</button>
-                      </div>
-                      <label class="dj-pop-row">
-                        <span>Alcance Pitch</span>
-                        <select id="djPitchRangeA" class="dj-pitch-range">
-                          <option value="8" selected>±8%</option>
-                          <option value="16">±16%</option>
-                          <option value="50">±50%</option>
-                        </select>
-                      </label>
-                    </div>
-                  </details>
-                </div>
-              </div>
-
-              <div class="dj-readout-bar">
-                <div class="dj-time-inline">
-                  <span class="mono-time dj-cur-time" id="djCurTimeA">00:00</span>
-                  <span class="mono-time dj-rem-time" id="djRemTimeA">-00:00</span>
-                </div>
-                <div class="dj-bpm-box">
-                  <span class="dj-bpm-val mono-time" id="djBpmA">---</span>
-                  <span class="dj-bpm-lbl">BPM</span>
-                  <span class="dj-pitch-val mono-time" id="djPitchValA">0.0%</span>
-                </div>
-                <button class="ch-btn" id="djTapA" type="button" disabled title="Tap Tempo Deck A">TAP</button>
-              </div>
-
-              <input type="range" class="dj-deck-seek" id="djSeekA" min="0" max="100" step="0.1" value="0" disabled title="Posição na faixa (Deck A)">
-
-              <div class="dj-transport-row">
-                <button class="dj-cue-btn" id="djCueA" type="button" disabled title="CUE Deck A">CUE</button>
-                <button class="dj-play-btn" id="djPlayA" type="button" disabled title="Tocar / Pausar Deck A (Espaço)">▶</button>
-                <button class="dj-sync-btn" id="djSyncA" type="button" disabled title="Sincronizar com Deck B">SYNC</button>
-              </div>
-
-              <div class="dj-manip-grid">
-                <div class="dj-beatjump-bar" id="djBeatJumpA" title="Saltar batidas (Beat Jump)">
-                  <span class="dj-mini-lbl">Salto</span>
-                  <button class="ch-btn" data-jump="-4" type="button" disabled>-4b</button>
-                  <button class="ch-btn" data-jump="-1" type="button" disabled>-1b</button>
-                  <button class="ch-btn" data-jump="1" type="button" disabled>+1b</button>
-                  <button class="ch-btn" data-jump="4" type="button" disabled>+4b</button>
-                </div>
-                <div class="dj-pitch-inline">
-                  <span class="dj-mini-lbl">Tempo</span>
-                  <button class="ch-btn" id="djBendDownA" type="button" disabled title="Pitch Bend -">-</button>
-                  <input type="range" class="dj-pitch-horiz" id="djPitchA" min="-8" max="8" step="0.1" value="0" title="Tempo / Pitch Deck A">
-                  <button class="ch-btn" id="djBendUpA" type="button" disabled title="Pitch Bend +">+</button>
-                  <button class="ch-btn" id="djPitchResetA" type="button" title="Resetar Pitch para 0%">0%</button>
-                </div>
-              </div>
-
-              <div class="dj-perf-compact">
-                <div class="dj-hotcues-grid" id="djHotCuesA"></div>
-                <div class="dj-loop-compact">
-                  <button class="ch-btn dj-loop-toggle" id="djLoopQuickA" type="button" title="Ativar/Desativar Auto-Loop">LOOP</button>
-                  <select id="djAutoLoopSelA" class="dj-loop-select" title="Tamanho do Loop (batidas)">
-                    <option value="0.25">1/4</option>
-                    <option value="0.5">1/2</option>
-                    <option value="1">1b</option>
-                    <option value="2">2b</option>
-                    <option value="4" selected>4b</option>
-                    <option value="8">8b</option>
-                  </select>
-                  <details class="dj-more-menu">
-                    <summary class="ch-btn" title="Loop Manual">⋯</summary>
-                    <div class="dj-more-popover">
-                      <div class="dj-autoloop-bar" id="djAutoLoopBarA">
-                        <button class="ch-btn" data-beats="0.25" type="button">1/4</button>
-                        <button class="ch-btn" data-beats="0.5" type="button">1/2</button>
-                        <button class="ch-btn" data-beats="1" type="button">1</button>
-                        <button class="ch-btn" data-beats="2" type="button">2</button>
-                        <button class="ch-btn" data-beats="4" type="button">4</button>
-                        <button class="ch-btn" data-beats="8" type="button">8</button>
-                      </div>
-                      <div class="dj-manualloop-bar">
-                        <button class="ch-btn" id="djLoopInA" type="button" disabled>IN</button>
-                        <button class="ch-btn" id="djLoopOutA" type="button" disabled>OUT</button>
-                        <button class="ch-btn" id="djLoopExitA" type="button" disabled>RELOOP</button>
-                        <button class="ch-btn" id="djLoopHalfA" type="button">/2</button>
-                        <button class="ch-btn" id="djLoopDoubleA" type="button">x2</button>
-                      </div>
-                    </div>
-                  </details>
+                <div class="suite-item">
+                  <strong>Editor de Tags ID3v2.3 + Capa</strong>
+                  <span>Edite título, artista, álbum e incorpore capas de álbum (APIC) diretamente nos metadados do arquivo.</span>
                 </div>
               </div>
             </div>
+          </article>
+        </div>
+      </div>
+    </section>
 
-            <div class="dj-splitter-v" id="djSplitColA" title="Arraste para redimensionar Deck A e Mixer"></div>
+    <!-- Interactive Visualizer & Audio Synth Lab -->
+    <section class="section lab-section" id="laboratorio">
+      <div class="container">
+        <div class="section-head reveal-up">
+          <span class="section-tag">Experiência Interativa</span>
+          <h2>Sinta a <span class="text-gradient">resposta visual</span> em tempo real.</h2>
+          <p>Alterne entre os 5 modos de visualização do SonicForge e teste os presets harmônicos. Ative o sintetizador demonstrativo local (Web Audio API) para ouvir uma trilha astral neon gerada no navegador.</p>
+        </div>
 
-            <!-- CENTER PRO MIXER -->
-            <div class="dj-center-mixer" id="djMixerBlock">
-              <div class="dj-block-bar">
-                <span class="dj-block-tag">MIXER CENTRAL</span>
-                <div class="dj-block-sizer">
-                  <button class="dj-sz-btn" type="button" data-resize="colMix" data-dir="-1" title="Reduzir Mixer">−</button>
-                  <button class="dj-sz-btn" type="button" data-resize="colMix" data-dir="1" title="Aumentar Mixer">+</button>
-                  <button class="dj-sz-btn" type="button" data-max="mixer" title="Expandir/Restaurar Mixer">⛶</button>
-                </div>
-              </div>
-              <div class="mixer-strips-grid">
-                <!-- Channel A -->
-                <div class="channel-strip" data-ch="A">
-                  <div class="ch-title">CH A</div>
-                  <div class="ch-knobs">
-                    <label class="ch-knob-row"><span>Gain</span><input type="range" id="mxGainA" min="0" max="2" step="0.05" value="1"></label>
-                    <div class="ch-eq-kill-row">
-                      <label class="ch-knob-row"><span>Hi</span><input type="range" id="mxHighA" min="-24" max="12" step="0.5" value="0"></label>
-                      <button class="ch-kill-btn" id="djKillHighA" type="button" title="Kill Agudos A">K</button>
-                    </div>
-                    <div class="ch-eq-kill-row">
-                      <label class="ch-knob-row"><span>Mid</span><input type="range" id="mxMidA" min="-24" max="12" step="0.5" value="0"></label>
-                      <button class="ch-kill-btn" id="djKillMidA" type="button" title="Kill Médios A">K</button>
-                    </div>
-                    <div class="ch-eq-kill-row">
-                      <label class="ch-knob-row"><span>Low</span><input type="range" id="mxLowA" min="-24" max="12" step="0.5" value="0"></label>
-                      <button class="ch-kill-btn" id="djKillLowA" type="button" title="Kill Graves A">K</button>
-                    </div>
-                    <label class="ch-knob-row dj-filter-row"><span>Flt</span><input type="range" id="djFilterA" min="-1" max="1" step="0.02" value="0" title="Color Filter A (LPF ↔ HPF)"></label>
-                  </div>
-                  <div class="ch-buttons">
-                    <button class="ch-btn" id="djPflA" type="button" aria-pressed="false" title="Pré-escuta Fone A">🎧</button>
-                    <button class="ch-btn" id="mxMuteA" type="button" aria-pressed="false" title="Mutar A">M</button>
-                    <button class="ch-btn" id="mxResetEqA" type="button" title="Reset EQ A">0</button>
-                    <details class="dj-more-menu">
-                      <summary class="ch-btn" title="Pan / Solo A">⋯</summary>
-                      <div class="dj-more-popover">
-                        <label class="dj-pop-row"><span>Pan A</span><input type="range" id="mxPanA" min="-1" max="1" step="0.05" value="0"></label>
-                        <button class="ch-btn" id="mxSoloA" type="button" aria-pressed="false">SOLO A</button>
-                      </div>
-                    </details>
-                  </div>
-                  <div class="ch-fader-vu">
-                    <div class="vu-meter"><div class="vu-fill" id="mxVuA"></div></div>
-                    <input type="range" class="fader-vertical" id="mxFaderA" min="0" max="1.2" step="0.02" value="1" title="Fader Canal A">
-                  </div>
-                  <div class="ch-db-label mono-time" id="mxFaderAVal">100%</div>
-                </div>
-
-                <!-- Master Bus -->
-                <div class="channel-strip master-strip">
-                  <div class="ch-title">MST</div>
-                  <div class="ch-fader-vu master-vu-wrap">
-                    <div class="vu-meter"><div class="vu-fill" id="mxVuMasterL"></div></div>
-                    <input type="range" class="fader-vertical" id="mxFaderMaster" min="0" max="1.2" step="0.02" value="0.9" title="Volume Master">
-                    <div class="vu-meter"><div class="vu-fill" id="mxVuMasterR"></div></div>
-                  </div>
-                  <div class="ch-db-label mono-time" id="mxFaderMasterVal">90%</div>
-                </div>
-
-                <!-- Channel B -->
-                <div class="channel-strip" data-ch="B">
-                  <div class="ch-title">CH B</div>
-                  <div class="ch-knobs">
-                    <label class="ch-knob-row"><span>Gain</span><input type="range" id="mxGainB" min="0" max="2" step="0.05" value="1"></label>
-                    <div class="ch-eq-kill-row">
-                      <label class="ch-knob-row"><span>Hi</span><input type="range" id="mxHighB" min="-24" max="12" step="0.5" value="0"></label>
-                      <button class="ch-kill-btn" id="djKillHighB" type="button" title="Kill Agudos B">K</button>
-                    </div>
-                    <div class="ch-eq-kill-row">
-                      <label class="ch-knob-row"><span>Mid</span><input type="range" id="mxMidB" min="-24" max="12" step="0.5" value="0"></label>
-                      <button class="ch-kill-btn" id="djKillMidB" type="button" title="Kill Médios B">K</button>
-                    </div>
-                    <div class="ch-eq-kill-row">
-                      <label class="ch-knob-row"><span>Low</span><input type="range" id="mxLowB" min="-24" max="12" step="0.5" value="0"></label>
-                      <button class="ch-kill-btn" id="djKillLowB" type="button" title="Kill Graves B">K</button>
-                    </div>
-                    <label class="ch-knob-row dj-filter-row"><span>Flt</span><input type="range" id="djFilterB" min="-1" max="1" step="0.02" value="0" title="Color Filter B (LPF ↔ HPF)"></label>
-                  </div>
-                  <div class="ch-buttons">
-                    <button class="ch-btn" id="djPflB" type="button" aria-pressed="false" title="Pré-escuta Fone B">🎧</button>
-                    <button class="ch-btn" id="mxMuteB" type="button" aria-pressed="false" title="Mutar B">M</button>
-                    <button class="ch-btn" id="mxResetEqB" type="button" title="Reset EQ B">0</button>
-                    <details class="dj-more-menu">
-                      <summary class="ch-btn" title="Pan / Solo B">⋯</summary>
-                      <div class="dj-more-popover dj-more-right">
-                        <label class="dj-pop-row"><span>Pan B</span><input type="range" id="mxPanB" min="-1" max="1" step="0.05" value="0"></label>
-                        <button class="ch-btn" id="mxSoloB" type="button" aria-pressed="false">SOLO B</button>
-                      </div>
-                    </details>
-                  </div>
-                  <div class="ch-fader-vu">
-                    <div class="vu-meter"><div class="vu-fill" id="mxVuB"></div></div>
-                    <input type="range" class="fader-vertical" id="mxFaderB" min="0" max="1.2" step="0.02" value="1" title="Fader Canal B">
-                  </div>
-                  <div class="ch-db-label mono-time" id="mxFaderBVal">100%</div>
-                </div>
-              </div>
-
-              <!-- Crossfader -->
-              <div class="crossfader-box">
-                <div class="crossfader-labels">
-                  <span>A</span>
-                  <button class="tool-btn" id="mxCrossCenterBtn" type="button" title="Centralizar Crossfader (50/50)">Crossfader (Centro)</button>
-                  <span>B</span>
-                </div>
-                <input type="range" id="mxCrossfader" min="-1" max="1" step="0.02" value="-1" title="Crossfader entre Deck A e Deck B">
-              </div>
+        <div class="lab-card reveal-up">
+          <div class="lab-toolbar">
+            <div class="lab-modes" role="tablist" aria-label="Modos de visualização">
+              <button class="lab-pill active" data-vis="bars" type="button" role="tab" aria-selected="true">Barras</button>
+              <button class="lab-pill" data-vis="wave" type="button" role="tab" aria-selected="false">Onda</button>
+              <button class="lab-pill" data-vis="mirror" type="button" role="tab" aria-selected="false">Espelho</button>
+              <button class="lab-pill" data-vis="circular" type="button" role="tab" aria-selected="false">Circular</button>
+              <button class="lab-pill" data-vis="led" type="button" role="tab" aria-selected="false">LED</button>
             </div>
 
-            <div class="dj-splitter-v" id="djSplitColB" title="Arraste para redimensionar Mixer e Deck B"></div>
-
-            <!-- DECK B -->
-            <div class="dj-deck-unit" id="djDeckB" data-deck="B">
-              <div class="dj-deck-head">
-                <div class="dj-deck-title-wrap">
-                  <span class="deck-badge deck-b-badge" id="djDeckBadgeB">B</span>
-                  <strong class="dj-deck-title" id="djDeckTitleB">Nenhuma faixa no Deck B</strong>
-                </div>
-                <div class="dj-deck-load-btns">
-                  <div class="dj-block-sizer">
-                    <button class="dj-sz-btn" type="button" data-resize="colB" data-dir="-1" title="Reduzir Deck B">−</button>
-                    <button class="dj-sz-btn" type="button" data-resize="colB" data-dir="1" title="Aumentar Deck B">+</button>
-                    <button class="dj-sz-btn" type="button" data-max="deckB" title="Expandir/Restaurar Deck B">⛶</button>
-                  </div>
-                  <button class="tool-btn" id="djLoadSelB" type="button" title="Carregar faixa selecionada no Deck B">Sel.</button>
-                  <label class="tool-btn file-label" for="djFileB" title="Abrir arquivo no Deck B">Abrir</label>
-                  <input type="file" id="djFileB" accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-                  <details class="dj-more-menu">
-                    <summary class="tool-btn" title="Opções do Deck B">⚙</summary>
-                    <div class="dj-more-popover dj-more-right">
-                      <div class="dj-pop-actions">
-                        <button class="ch-btn active" id="djKeyLockB" type="button" title="Key Lock (Manter Tom)">KEY LOCK</button>
-                        <button class="ch-btn" id="djHalfBpmB" type="button" disabled title="Metade do BPM">½x BPM</button>
-                        <button class="ch-btn" id="djDoubleBpmB" type="button" disabled title="Dobrar BPM">2x BPM</button>
-                      </div>
-                      <label class="dj-pop-row">
-                        <span>Alcance Pitch</span>
-                        <select id="djPitchRangeB" class="dj-pitch-range">
-                          <option value="8" selected>±8%</option>
-                          <option value="16">±16%</option>
-                          <option value="50">±50%</option>
-                        </select>
-                      </label>
-                    </div>
-                  </details>
-                </div>
-              </div>
-
-              <div class="dj-readout-bar">
-                <div class="dj-time-inline">
-                  <span class="mono-time dj-cur-time" id="djCurTimeB">00:00</span>
-                  <span class="mono-time dj-rem-time" id="djRemTimeB">-00:00</span>
-                </div>
-                <div class="dj-bpm-box">
-                  <span class="dj-bpm-val mono-time" id="djBpmB">---</span>
-                  <span class="dj-bpm-lbl">BPM</span>
-                  <span class="dj-pitch-val mono-time" id="djPitchValB">0.0%</span>
-                </div>
-                <button class="ch-btn" id="djTapB" type="button" disabled title="Tap Tempo Deck B">TAP</button>
-              </div>
-
-              <input type="range" class="dj-deck-seek" id="djSeekB" min="0" max="100" step="0.1" value="0" disabled title="Posição na faixa (Deck B)">
-
-              <div class="dj-transport-row">
-                <button class="dj-cue-btn" id="djCueB" type="button" disabled title="CUE Deck B">CUE</button>
-                <button class="dj-play-btn" id="djPlayB" type="button" disabled title="Tocar / Pausar Deck B (Tecla B)">▶</button>
-                <button class="dj-sync-btn" id="djSyncB" type="button" disabled title="Sincronizar com Deck A">SYNC</button>
-              </div>
-
-              <div class="dj-manip-grid">
-                <div class="dj-beatjump-bar" id="djBeatJumpB" title="Saltar batidas (Beat Jump)">
-                  <span class="dj-mini-lbl">Salto</span>
-                  <button class="ch-btn" data-jump="-4" type="button" disabled>-4b</button>
-                  <button class="ch-btn" data-jump="-1" type="button" disabled>-1b</button>
-                  <button class="ch-btn" data-jump="1" type="button" disabled>+1b</button>
-                  <button class="ch-btn" data-jump="4" type="button" disabled>+4b</button>
-                </div>
-                <div class="dj-pitch-inline">
-                  <span class="dj-mini-lbl">Tempo</span>
-                  <button class="ch-btn" id="djBendDownB" type="button" disabled title="Pitch Bend -">-</button>
-                  <input type="range" class="dj-pitch-horiz" id="djPitchB" min="-8" max="8" step="0.1" value="0" title="Tempo / Pitch Deck B">
-                  <button class="ch-btn" id="djBendUpB" type="button" disabled title="Pitch Bend +">+</button>
-                  <button class="ch-btn" id="djPitchResetB" type="button" title="Resetar Pitch para 0%">0%</button>
-                </div>
-              </div>
-
-              <div class="dj-perf-compact">
-                <div class="dj-hotcues-grid" id="djHotCuesB"></div>
-                <div class="dj-loop-compact">
-                  <button class="ch-btn dj-loop-toggle" id="djLoopQuickB" type="button" title="Ativar/Desativar Auto-Loop">LOOP</button>
-                  <select id="djAutoLoopSelB" class="dj-loop-select" title="Tamanho do Loop (batidas)">
-                    <option value="0.25">1/4</option>
-                    <option value="0.5">1/2</option>
-                    <option value="1">1b</option>
-                    <option value="2">2b</option>
-                    <option value="4" selected>4b</option>
-                    <option value="8">8b</option>
-                  </select>
-                  <details class="dj-more-menu">
-                    <summary class="ch-btn" title="Loop Manual">⋯</summary>
-                    <div class="dj-more-popover dj-more-right">
-                      <div class="dj-autoloop-bar" id="djAutoLoopBarB">
-                        <button class="ch-btn" data-beats="0.25" type="button">1/4</button>
-                        <button class="ch-btn" data-beats="0.5" type="button">1/2</button>
-                        <button class="ch-btn" data-beats="1" type="button">1</button>
-                        <button class="ch-btn" data-beats="2" type="button">2</button>
-                        <button class="ch-btn" data-beats="4" type="button">4</button>
-                        <button class="ch-btn" data-beats="8" type="button">8</button>
-                      </div>
-                      <div class="dj-manualloop-bar">
-                        <button class="ch-btn" id="djLoopInB" type="button" disabled>IN</button>
-                        <button class="ch-btn" id="djLoopOutB" type="button" disabled>OUT</button>
-                        <button class="ch-btn" id="djLoopExitB" type="button" disabled>RELOOP</button>
-                        <button class="ch-btn" id="djLoopHalfB" type="button">/2</button>
-                        <button class="ch-btn" id="djLoopDoubleB" type="button">x2</button>
-                      </div>
-                    </div>
-                  </details>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <div class="dj-splitter-main" id="djSplitMain" title="Arraste para aumentar ou reduzir a área da Mesa DJ vs Playlist"></div>
-
-        <!-- Right Panel: Playlist Organizer -->
-        <section class="playlist-panel" id="playlistDropZone">
-          <div class="playlist-topbar">
-            <div class="playlist-selector-group">
-              <div class="dj-block-sizer dj-pl-sizer">
-                <button class="dj-sz-btn" type="button" data-resize="playlist" data-dir="-1" title="Reduzir Playlist">−</button>
-                <button class="dj-sz-btn" type="button" data-resize="playlist" data-dir="1" title="Aumentar Playlist">+</button>
-                <button class="dj-sz-btn" type="button" data-max="playlist" title="Expandir/Restaurar Playlist">⛶</button>
-              </div>
-              <select id="plSelectList" aria-label="Selecionar Playlist"></select>
-              <label class="btn btn-primary file-label" for="plFileInput">+ Adicionar</label>
-              <input type="file" id="plFileInput" multiple accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-              <input type="file" id="plFolderInput" webkitdirectory directory multiple hidden>
-              <details class="sf-dropdown">
-                <summary class="btn btn-secondary">Listas ▾</summary>
-                <div class="sf-dropdown-menu sf-dd-right">
-                  <button class="sf-dd-item" id="plBtnNewList" type="button">+ Nova Lista</button>
-                  <button class="sf-dd-item" id="plBtnRenameList" type="button">Renomear Lista</button>
-                  <button class="sf-dd-item" id="plBtnDeleteList" type="button">Excluir Lista</button>
-                  <div class="sf-dd-sep"></div>
-                  <button class="sf-dd-item" id="plBtnScanFolder" type="button">Escanear Pasta / Disco</button>
-                  <button class="sf-dd-item" id="plBtnExportM3U" type="button" disabled>Exportar .M3U</button>
-                </div>
-              </details>
-            </div>
-          </div>
-
-          <div class="playlist-toolbar">
-            <input type="text" id="plSearch" class="pl-search" placeholder="Filtrar músicas na lista...">
-            <select id="plPlayOrderSelect" class="studio-select-inline" title="Modo de reprodução da lista">
-              <option value="sequence" selected>▶ Sequência</option>
-              <option value="shuffle">⇄ Aleatório</option>
-              <option value="single-stop">⏹ Toca e Para</option>
-            </select>
-            <details class="sf-dropdown">
-              <summary class="tool-btn">Ordenar ▾</summary>
-              <div class="sf-dropdown-menu sf-dd-right">
-                <button class="sf-dd-item" id="plBtnSortName" type="button">Ordenar A–Z</button>
-                <button class="sf-dd-item" id="plBtnSortDur" type="button">Por Duração</button>
-                <button class="sf-dd-item" id="plBtnShuffleOrder" type="button">Embaralhar Lista</button>
-                <div class="sf-dd-sep"></div>
-                <button class="sf-dd-item sf-dd-danger" id="plBtnClearList" type="button">Limpar Lista</button>
-              </div>
-            </details>
-          </div>
-
-          <!-- Folder Scan / Loading Progress Indicator -->
-          <div class="pl-scan-status hidden" id="plScanStatus" role="status" aria-live="polite">
-            <span class="pl-scan-spinner" aria-hidden="true"></span>
-            <span class="pl-scan-text" id="plScanText">Verificando pasta...</span>
-          </div>
-
-          <div class="playlist-table-wrap">
-            <table class="playlist-table">
-              <thead>
-                <tr>
-                  <th style="width:36px">#</th>
-                  <th>Título / Arquivo</th>
-                  <th style="width:80px">Duração</th>
-                  <th style="width:110px">Formato</th>
-                  <th style="width:165px">Organizar / Ações</th>
-                </tr>
-              </thead>
-              <tbody id="plTableBody">
-                <tr class="batch-empty-row">
-                  <td colspan="5">Arraste suas músicas para cá ou clique em "+ Adicionar Músicas" para montar sua playlist.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="playlist-footer">
-            <span id="plCountLabel">0 músicas • 00:00 total</span>
-            <span class="pl-sync-badge" id="plSyncStatusBadge">🔗 Mesma Música</span>
-            <span class="pl-hint">Clique ou ↑↓ para navegar • Duplo clique (ou ▶) para tocar</span>
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <!-- Batch Converter View -->
-    <main class="converter-view hidden" id="converterView">
-      <div class="converter-container">
-        <div class="converter-header">
-          <div>
-            <h2>Conversor de Áudio em Lote</h2>
-            <p>Converta múltiplos arquivos simultaneamente para WAV, FLAC, AIFF, Opus ou PCM sem enviar dados para a nuvem.</p>
-          </div>
-          <div class="converter-top-actions">
-            <label class="btn btn-secondary file-label" for="batchFileInput">+ Adicionar Arquivos</label>
-            <input type="file" id="batchFileInput" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-            <button class="btn btn-secondary" id="batchBtnYoutube" title="Baixar áudio do YouTube e escolher o formato">▶ YouTube Áudio</button>
-            <button class="btn btn-secondary" id="batchBtnExtractVideo" type="button" title="Separar e salvar apenas o áudio de um arquivo de vídeo">Extrair Áudio de Vídeo</button>
-            <button class="btn btn-secondary" id="btnBatchSortAZ" title="Ordenar arquivos em ordem alfabética" disabled>Ordenar A-Z</button>
-            <button class="btn btn-secondary" id="btnBatchSendPlayer" title="Enviar convertidos ou selecionados para o Player (sem tocar)" disabled>Enviar p/ Player</button>
-            <button class="btn btn-secondary" id="btnBatchCreatePlaylist" title="Criar nova lista no Player com convertidos ou selecionados" disabled>Criar Playlist</button>
-            <button class="btn btn-secondary" id="btnClearBatch" disabled>Limpar Lista</button>
-            <button class="btn btn-primary" id="btnRunBatch" disabled>Converter Todos</button>
-          </div>
-        </div>
-
-        <div class="converter-grid">
-          <!-- Batch Drop & List -->
-          <div class="batch-list-panel" id="batchDropZone">
-            <table class="batch-table">
-              <thead>
-                <tr>
-                  <th style="width:32px"><input type="checkbox" id="batchSelectAll" title="Selecionar / Desmarcar todos"></th>
-                  <th>Arquivo</th>
-                  <th>Duração</th>
-                  <th>Original</th>
-                  <th>Status</th>
-                  <th>Ação</th>
-                </tr>
-              </thead>
-              <tbody id="batchTableBody">
-                <tr class="batch-empty-row">
-                  <td colspan="6">Arraste vários arquivos de áudio para cá ou clique em "+ Adicionar Arquivos".</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Batch Settings -->
-          <aside class="batch-settings">
-            <h3>Configurações de Saída</h3>
-            <div class="form-group">
-              <label for="batchFormat">Formato de Destino</label>
-              <select id="batchFormat">
-                <option value="mp3" selected>MP3 (.mp3) — Universal Compacto</option>
-                <option value="wav">WAV (.wav) — PCM Sem Perdas</option>
-                <option value="flac">FLAC (.flac) — Compactado Sem Perdas</option>
-                <option value="aiff">AIFF (.aiff) — Apple Sem Perdas</option>
-                <option value="ogg">OGG Opus (.ogg) — Compacto</option>
-                <option value="webm">WebM Opus (.webm) — Web/Compacto</option>
-                <option value="au">AU / SND (.au) — Sun/Unix Estúdio</option>
-                <option value="ulaw">WAV μ-Law (.wav) — Telefonia / VoIP</option>
-                <option value="raw">RAW PCM (.pcm) — Dados Brutos</option>
-              </select>
-            </div>
-            <div class="form-group" id="batchGroupBitrate">
-              <label for="batchBitrate">Qualidade (Bitrate MP3)</label>
-              <select id="batchBitrate">
-                <option value="128">128 kbps (Padrão)</option>
-                <option value="192" selected>192 kbps (Alta Qualidade)</option>
-                <option value="256">256 kbps (Estúdio)</option>
-                <option value="320">320 kbps (Máxima)</option>
-              </select>
-            </div>
-            <div class="form-group hidden" id="batchGroupBitDepth">
-              <label for="batchBitDepth">Profundidade de Bits</label>
-              <select id="batchBitDepth">
-                <option value="16" selected>16-bit PCM (CD Padrão)</option>
-                <option value="24">24-bit PCM (Estúdio)</option>
-                <option value="32">32-bit Float (Master)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="batchSampleRate">Taxa de Amostragem</label>
-              <select id="batchSampleRate">
-                <option value="original">Manter Original</option>
-                <option value="44100">44.100 Hz (CD)</option>
-                <option value="48000">48.000 Hz (Vídeo / Pro)</option>
-                <option value="96000">96.000 Hz (Hi-Res)</option>
-                <option value="22050">22.050 Hz (Voz / Leve)</option>
-                <option value="16000">16.000 Hz (Telefonia)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="batchChannels">Canais</label>
-              <select id="batchChannels">
-                <option value="original">Manter Original</option>
-                <option value="2">Estéreo (2 canais)</option>
-                <option value="1">Mono (1 canal)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="batchEffectMode">Aplicar Efeitos no Lote</label>
-              <select id="batchEffectMode">
-                <option value="none" selected>Nenhum (Áudio Original)</option>
-                <option value="rack">Usar Rack Atual do Editor</option>
-                <option value="master">Masterização (EQ + Compressor)</option>
-                <option value="bass">Bass Boost (+Graves)</option>
-                <option value="vocal">Vocal / Podcast (Clareza)</option>
-                <option value="reverb">Reverb de Sala</option>
-                <option value="lofi">Lo-Fi / Rádio Vintage</option>
-              </select>
-            </div>
-            <label class="checkbox-row">
-              <input type="checkbox" id="batchNormalize">
-              <span>Normalizar volume (-0.5 dB)</span>
-            </label>
-          </aside>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- Video Audio Extractor Modal (opened from Conversor em Lote) -->
-  <div class="modal-backdrop hidden" id="videoExtractModal" role="dialog" aria-modal="true" aria-labelledby="videoExtractTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="videoExtractTitle">Extração de Áudio de Vídeo</h2>
-        <button class="icon-btn-sm" id="btnCloseVideoModal" type="button" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="studio-card-desc">Separe e salve apenas a trilha sonora de arquivos de vídeo (MP4, WebM, MOV, MKV, AVI) — 100% offline.</p>
-        <div class="studio-actions-row">
-          <label class="btn btn-primary file-label" for="stVidFileInput">Selecionar Vídeo</label>
-          <input type="file" id="stVidFileInput" accept="video/*,.mp4,.webm,.mov,.mkv,.avi,.m4v,.3gp" hidden>
-        </div>
-        <div class="studio-meta" id="stVidMeta">Nenhum vídeo selecionado</div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="stVidFormat">Formato de Saída</label>
-            <select id="stVidFormat">
-              <option value="mp3" selected>MP3 (.mp3)</option>
-              <option value="wav">WAV (.wav)</option>
-              <option value="flac">FLAC (.flac)</option>
-              <option value="aiff">AIFF (.aiff)</option>
-              <option value="ogg">OGG Opus (.ogg)</option>
-              <option value="webm">WebM Opus (.webm)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="stVidBitrate">Bitrate (MP3)</label>
-            <select id="stVidBitrate">
-              <option value="128">128 kbps</option>
-              <option value="192" selected>192 kbps</option>
-              <option value="256">256 kbps</option>
-              <option value="320">320 kbps</option>
-            </select>
-          </div>
-        </div>
-        <div class="studio-status" id="stVidStatus">Aguardando arquivo de vídeo...</div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="btnCancelVideoModal" type="button">Fechar</button>
-        <button class="btn btn-secondary" id="stVidSendPlaylistBtn" type="button" disabled>Enviar p/ Playlist</button>
-        <button class="btn btn-primary" id="stVidExtractBtn" type="button" disabled>Extrair e Baixar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Export / Convert Modal -->
-  <div class="modal-backdrop hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="exportTitle">Exportar &amp; Converter Áudio</h2>
-        <button class="icon-btn-sm" id="btnCloseExport" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label for="exportFilename">Nome do Arquivo</label>
-          <input type="text" id="exportFilename" value="audio_editado">
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="exportFormat">Formato</label>
-            <select id="exportFormat">
-              <option value="mp3" selected>MP3 (.mp3) — Universal</option>
-              <option value="wav">WAV (.wav) — Sem Perdas</option>
-              <option value="flac">FLAC (.flac) — Sem Perdas</option>
-              <option value="aiff">AIFF (.aiff) — Estúdio Mac</option>
-              <option value="ogg">OGG Opus (.ogg) — Compacto</option>
-              <option value="webm">WebM Opus (.webm) — Compacto</option>
-              <option value="au">AU / SND (.au) — Sun/Unix</option>
-              <option value="ulaw">WAV μ-Law (.wav) — Telefonia/VoIP</option>
-              <option value="raw">RAW PCM (.pcm) — Bruto</option>
-            </select>
-          </div>
-          <div class="form-group" id="groupBitrate">
-            <label for="exportBitrate">Bitrate (MP3)</label>
-            <select id="exportBitrate">
-              <option value="128">128 kbps</option>
-              <option value="192" selected>192 kbps (Alta)</option>
-              <option value="256">256 kbps</option>
-              <option value="320">320 kbps (Máxima)</option>
-            </select>
-          </div>
-          <div class="form-group hidden" id="groupBitDepth">
-            <label for="exportBitDepth">Resolução (Bits)</label>
-            <select id="exportBitDepth">
-              <option value="16" selected>16-bit PCM</option>
-              <option value="24">24-bit PCM</option>
-              <option value="32">32-bit Float</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="exportSampleRate">Taxa de Amostragem</label>
-            <select id="exportSampleRate">
-              <option value="44100">44.100 Hz (CD)</option>
-              <option value="48000" selected>48.000 Hz (Estúdio)</option>
-              <option value="96000">96.000 Hz (Hi-Res)</option>
-              <option value="22050">22.050 Hz</option>
-              <option value="16000">16.000 Hz</option>
-              <option value="8000">8.000 Hz</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="exportChannels">Canais</label>
-            <select id="exportChannels">
-              <option value="2">Estéreo (2 ch)</option>
-              <option value="1">Mono (1 ch)</option>
-            </select>
-          </div>
-        </div>
-        <label class="checkbox-row">
-          <input type="checkbox" id="exportBakeFx" checked>
-          <span>Incluir efeitos ativos do Rack (EQ, Compressor, Reverb, Ganho)</span>
-        </label>
-        <label class="checkbox-row">
-          <input type="checkbox" id="exportSelectionOnly">
-          <span>Exportar apenas a região selecionada (se houver)</span>
-        </label>
-        <div class="export-summary" id="exportSummary">Tamanho estimado: —</div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="btnCancelExport">Cancelar</button>
-        <button class="btn btn-primary" id="btnConfirmExport">Renderizar e Baixar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Donate / Pix Modal -->
-  <div class="modal-backdrop hidden" id="donateModal" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="donateTitle">Apoie o Desenvolvedor ♥</h2>
-        <button class="icon-btn-sm" id="btnCloseDonate" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="donate-lead">
-          O <strong>SonicForge PRO</strong> é de <strong>uso 100% gratuito</strong> e offline. Se este aplicativo ajudou no seu trabalho ou lazer, considere fazer uma doação de <strong>qualquer valor (valor livre)</strong> para incentivar novas melhorias!
-        </p>
-        <div class="donate-credits">
-          <div><strong>Empresa:</strong> Bragança</div>
-          <div><strong>Desenvolvedor:</strong> Flávio Lopes</div>
-        </div>
-        <div class="pix-box">
-          <div class="pix-info">
-            <span class="pix-type">Chave Pix (Celular)</span>
-            <code class="pix-key" id="pixKeyText">71985190028</code>
-          </div>
-          <button class="btn btn-primary" id="btnCopyPix" type="button">Copiar Chave Pix</button>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="btnCloseDonateFooter">Fechar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Keyboard Shortcuts Modal (Player) -->
-  <div class="modal-backdrop hidden" id="plShortcutsModal" role="dialog" aria-modal="true" aria-labelledby="plShortcutsTitle">
-    <div class="modal-card modal-card-wide">
-      <div class="modal-header">
-        <h2 id="plShortcutsTitle">Atalhos de Teclado — Player &amp; Mesa de Som</h2>
-        <button class="icon-btn-sm" id="plBtnCloseShortcuts" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="donate-lead">Clique em qualquer tecla para personalizar o atalho. Pressione <strong>Esc</strong> para cancelar a edição.</p>
-        <div class="shortcuts-list" id="plShortcutsList"></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="plBtnResetShortcuts" type="button">Restaurar Padrões</button>
-        <button class="btn btn-primary" id="plBtnCloseShortcutsFooter" type="button">Concluir</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- YouTube Audio Downloader Modal -->
-  <div class="modal-backdrop hidden" id="plYoutubeModal" role="dialog" aria-modal="true" aria-labelledby="plYoutubeTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="plYoutubeTitle">Baixar Áudio do YouTube</h2>
-        <button class="icon-btn-sm" id="plBtnCloseYoutube" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="yt-notice hidden" id="plYtWebNotice">
-          O download direto do YouTube requer o aplicativo <strong>SonicForge PRO Desktop (Windows)</strong>, pois navegadores e WebViews bloqueiam requisições diretas ao YouTube.
-        </div>
-        <div class="form-group">
-          <label for="plYtUrl">Link do vídeo ou música do YouTube</label>
-          <input type="url" id="plYtUrl" placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/...">
-        </div>
-        <div class="extra-grid">
-          <div class="form-group">
-            <label for="plYtFormat">Tipo de Áudio (Formato)</label>
-            <select id="plYtFormat">
-              <option value="mp3" selected>MP3 (.mp3) — Universal</option>
-              <option value="m4a">M4A / AAC (.m4a) — Alta Eficiência</option>
-              <option value="wav">WAV (.wav) — PCM Sem Perdas</option>
-              <option value="flac">FLAC (.flac) — Sem Perdas</option>
-              <option value="ogg">OGG Vorbis (.ogg) — Compacto</option>
-              <option value="opus">OPUS (.opus) — Máxima Compressão</option>
-            </select>
-          </div>
-          <div class="form-group" id="plYtBitrateGroup">
-            <label for="plYtBitrate">Qualidade (Bitrate)</label>
-            <select id="plYtBitrate">
-              <option value="128">128 kbps (Padrão)</option>
-              <option value="192" selected>192 kbps (Alta)</option>
-              <option value="256">256 kbps (Estúdio)</option>
-              <option value="320">320 kbps (Máxima)</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Pasta de Destino</label>
-          <div class="yt-folder-row">
-            <input type="text" id="plYtFolderPath" readonly placeholder="Pasta Downloads (padrão)">
-            <button class="btn btn-secondary" id="plBtnYtChooseFolder" type="button">Escolher...</button>
-          </div>
-        </div>
-        <label class="yt-check-row">
-          <input type="checkbox" id="plYtAddPlaylist" checked>
-          <span>Adicionar automaticamente na fila do Conversor em Lote após baixar</span>
-        </label>
-        <div class="yt-progress-wrap hidden" id="plYtProgressWrap">
-          <div class="yt-progress-bar"><div class="yt-progress-fill" id="plYtProgressFill"></div></div>
-          <span class="yt-progress-text" id="plYtProgressText">Aguardando...</span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="plBtnCancelYoutube" type="button">Fechar</button>
-        <button class="btn btn-primary" id="plBtnStartYoutube" type="button">Baixar Áudio</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Playlist Name Modal (replaces window.prompt for Electron compatibility) -->
-  <div class="modal-backdrop hidden" id="plNameModal" role="dialog" aria-modal="true" aria-labelledby="plNameModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="plNameModalTitle">Nome da Playlist</h2>
-        <button class="icon-btn-sm" id="plBtnCloseNameModal" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label for="plNameInput">Nome</label>
-          <input type="text" id="plNameInput" placeholder="Digite o nome da playlist...">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="plBtnCancelNameModal" type="button">Cancelar</button>
-        <button class="btn btn-primary" id="plBtnConfirmNameModal" type="button">Confirmar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Smart PWA Device Install & Themes Modal -->
-  <div class="modal-backdrop hidden" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
-    <div class="modal-card modal-card-wide">
-      <div class="modal-header">
-        <h2 id="pwaInstallTitle">Instalação Inteligente &amp; Temas — v3.1</h2>
-        <button class="icon-btn-sm" id="btnClosePwaModal" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="pwa-info-grid">
-          <div class="pwa-info-card">
-            <span class="pwa-info-label">Versão Recomendada</span>
-            <span class="pwa-info-val" id="pwaModalTarget">Detectando...</span>
-          </div>
-          <div class="pwa-info-card">
-            <span class="pwa-info-label">Manifesto Ativo</span>
-            <span class="pwa-info-val mono-time" id="pwaModalManifest">manifest.json</span>
-          </div>
-          <div class="pwa-info-card">
-            <span class="pwa-info-label">Status</span>
-            <span class="pwa-info-val" id="pwaModalStatus">Verificando...</span>
-          </div>
-        </div>
-
-        <div class="pwa-hint-box hidden" id="pwaIosHint">
-          <strong>Como instalar no iPhone / iPad (Safari):</strong><br>
-          Toque no ícone <strong>Compartilhar (⎋)</strong> na barra do navegador e selecione <strong>“Adicionar à Tela de Início”</strong>.
-        </div>
-
-        <div class="pwa-hint-box hidden" id="pwaInstalledHint">
-          <strong>Aplicativo pronto!</strong> Você já está usando a versão dedicada para o seu dispositivo, com suporte offline completo.
-        </div>
-
-        <div class="form-group">
-          <label>Escolha o Visual (Inspirado nos Sprints v3.0)</label>
-          <div class="theme-swatches">
-            <button class="theme-swatch-btn active" type="button" data-theme-pick="astral" aria-pressed="true">
-              <span class="swatch-dot swatch-astral"></span>
-              <span class="swatch-meta"><strong>Astral Neon</strong><span>Obsidian + magenta/violeta</span></span>
-            </button>
-            <button class="theme-swatch-btn" type="button" data-theme-pick="soundwave" aria-pressed="false">
-              <span class="swatch-dot swatch-soundwave"></span>
-              <span class="swatch-meta"><strong>SoundWave Glass</strong><span>Glassmorphism índigo/azul</span></span>
-            </button>
-            <button class="theme-swatch-btn" type="button" data-theme-pick="puremix" aria-pressed="false">
-              <span class="swatch-dot swatch-puremix"></span>
-              <span class="swatch-meta"><strong>PureMix Studio</strong><span>Rack mate 4 bandas</span></span>
+            <button class="btn btn-audio" id="btnToggleDemoAudio" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" id="demoPlayIcon">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" id="demoStopIcon" class="hidden">
+                <rect x="6" y="6" width="12" height="12" rx="2"/>
+              </svg>
+              <span id="demoAudioLabel">Ativar Demo Sonora</span>
             </button>
           </div>
+
+          <div class="lab-stage">
+            <canvas id="labCanvas" class="lab-canvas" aria-label="Visualizador de ondas sonoras interativo"></canvas>
+            <div class="lab-overlay-badge" id="labModeBadge">MODO: BARRAS • PRESET: FLAT</div>
+          </div>
+
+          <div class="lab-presets">
+            <span class="presets-label">Preset Master Rack:</span>
+            <div class="preset-group" role="group" aria-label="Presets de equalização">
+              <button class="preset-pill active" data-preset="flat" type="button">Flat</button>
+              <button class="preset-pill" data-preset="vocals" type="button">Vocals</button>
+              <button class="preset-pill" data-preset="bass" type="button">Bass</button>
+              <button class="preset-pill" data-preset="smooth" type="button">Smooth</button>
+              <button class="preset-pill" data-preset="lowend" type="button">Low-End</button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="btnClosePwaModalFooter" type="button">Fechar</button>
-        <button class="btn btn-primary" id="btnPwaModalInstall" type="button">Instalar Agora</button>
+    </section>
+
+    <!-- Parallax FX Rack Showcase -->
+    <section class="section fx-section" id="efeitos">
+      <div class="container">
+        <div class="fx-layout">
+          <div class="fx-copy reveal-up" data-parallax-speed="0.04">
+            <span class="section-tag">11 Efeitos Ao Vivo</span>
+            <h2>Molde cada frequência em <span class="text-gradient">tempo real</span>.</h2>
+            <p>Ative e combine efeitos DSP instantaneamente enquanto ouve suas faixas no Player ou aplica o processamento em todo o seu lote de exportação.</p>
+            <a href="studio.html" class="btn btn-primary">
+              Testar no Player Real
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="fx-grid reveal-up" data-parallax-speed="-0.05">
+            <div class="fx-chip"><span>01</span><strong>Reverb de Sala</strong><small>Espacialidade natural</small></div>
+            <div class="fx-chip"><span>02</span><strong>Eco / Delay</strong><small>Repetições rítmicas</small></div>
+            <div class="fx-chip"><span>03</span><strong>Bass Boost</strong><small>Graves encorpados</small></div>
+            <div class="fx-chip"><span>04</span><strong>Estéreo Amplo</strong><small>Palco aberto</small></div>
+            <div class="fx-chip"><span>05</span><strong>Rádio / Lo-Fi</strong><small>Textura vintage</small></div>
+            <div class="fx-chip"><span>06</span><strong>Chorus</strong><small>Modulação sedosa</small></div>
+            <div class="fx-chip"><span>07</span><strong>Tremolo</strong><small>Pulso dinâmico</small></div>
+            <div class="fx-chip"><span>08</span><strong>Treble / Brilho</strong><small>Definição nos agudos</small></div>
+            <div class="fx-chip"><span>09</span><strong>Overdrive</strong><small>Saturação harmônica</small></div>
+            <div class="fx-chip"><span>10</span><strong>Movimento 8D</strong><small>AutoPan imersivo</small></div>
+            <div class="fx-chip fx-highlight"><span>11</span><strong>Subgrave Profundo</strong><small>Impacto cinematográfico</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Supported Formats -->
+    <section class="section" id="formatos">
+      <div class="container">
+        <div class="section-head reveal-up">
+          <span class="section-tag">Compatibilidade Universal</span>
+          <h2>Exporte no formato exato que o seu <span class="text-gradient">projeto exige</span>.</h2>
+          <p>Codificadores puros em JavaScript, sem dependências externas em nuvem. Qualidade de estúdio ou compressão otimizada.</p>
+        </div>
+
+        <div class="formats-grid reveal-up">
+          <div class="format-card">
+            <div class="format-ext">.MP3</div>
+            <strong>Universal Compacto</strong>
+            <span>128 – 320 kbps</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.WAV</div>
+            <strong>PCM Sem Perdas</strong>
+            <span>16 / 24 / 32-bit Float</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.FLAC</div>
+            <strong>Compactado Lossless</strong>
+            <span>16 / 24-bit Estúdio</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.AIFF</div>
+            <strong>Apple Sem Perdas</strong>
+            <span>16 / 24-bit Master</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.OGG</div>
+            <strong>Opus Compacto</strong>
+            <span>Streaming / Web</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.AU</div>
+            <strong>Sun / Unix Estúdio</strong>
+            <span>Arquitetura Clássica</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.WAV μ-Law</div>
+            <strong>Telefonia / VoIP</strong>
+            <span>URA &amp; Centrais</span>
+          </div>
+          <div class="format-card">
+            <div class="format-ext">.PCM</div>
+            <strong>RAW PCM Puro</strong>
+            <span>Baixo Nível</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Multiplatform -->
+    <section class="section" id="seguranca">
+      <div class="container">
+        <div class="security-panel reveal-up">
+          <div class="security-copy">
+            <span class="section-tag">Segurança &amp; Arquitetura</span>
+            <h2>Seus arquivos <span class="text-gradient">nunca saem</span> do seu computador.</h2>
+            <p>Enquanto conversores online sobem suas faixas para servidores desconhecidos, o SonicForge PRO 3.1 processa cada bit diretamente na memória do seu dispositivo, protegido por política de segurança estrita.</p>
+
+            <div class="security-list">
+              <div class="sec-item">
+                <span class="sec-dot"></span>
+                <div>
+                  <strong>Zero Upload &amp; Zero Telemetria</strong>
+                  <p>Privacidade absoluta para projetos musicais, podcasts e áudios confidenciais.</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <span class="sec-dot"></span>
+                <div>
+                  <strong>Content Security Policy (CSP) Estrita</strong>
+                  <p>Sem scripts inline, sem rastreadores externos e isolamento completo de recursos.</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <span class="sec-dot"></span>
+                <div>
+                  <strong>Multiplataforma Nativo</strong>
+                  <p>Use como PWA instalável no navegador, app Desktop Windows (Electron) ou APK Android.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="security-visual" aria-label="Plataformas suportadas">
+            <div class="platform-card">
+              <span class="plat-badge">WEB</span>
+              <strong>PWA Offline</strong>
+              <small>Instalação em 1 clique via HTTPS</small>
+            </div>
+            <div class="platform-card">
+              <span class="plat-badge">DESKTOP</span>
+              <strong>Windows App</strong>
+              <small>Empacotamento Electron otimizado</small>
+            </div>
+            <div class="platform-card">
+              <span class="plat-badge">MOBILE</span>
+              <strong>Android APK</strong>
+              <small>Interface responsiva e leve</small>
+            </div>
+            <div class="platform-card plat-themes">
+              <span class="plat-badge">3 TEMAS</span>
+              <div class="mini-swatches" aria-hidden="true">
+                <i class="sw-astral" title="Astral Neon"></i>
+                <i class="sw-soundwave" title="SoundWave Glass"></i>
+                <i class="sw-puremix" title="PureMix Studio"></i>
+              </div>
+              <small>Astral Neon • SoundWave • PureMix</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Persuasive CTA -->
+    <section class="section cta-section">
+      <div class="container">
+        <div class="cta-box reveal-up">
+          <div class="cta-glow" aria-hidden="true"></div>
+          <span class="section-tag">Pronto para Começar</span>
+          <h2>Eleve o nível do seu áudio com o <span class="text-gradient">SonicForge PRO 3.1</span>.</h2>
+          <p>Sem cadastro, sem instalação obrigatória, sem enviar seus arquivos para a nuvem. Abra agora e sinta a fluidez do tema Astral Neon.</p>
+          <div class="cta-actions">
+            <a href="studio.html" class="btn btn-primary btn-lg">
+              Abrir o Aplicativo Agora
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"/>
+              </svg>
+            </a>
+            <a href="#topo" class="btn btn-ghost btn-lg">Voltar ao Topo</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>SonicForge PRO 3.1</strong>
+        <span>Player, Master Rack, Console DJ, Editor &amp; Conversor 100% Offline</span>
+      </div>
+      <div class="footer-meta">
+        <span>Desenvolvido por <strong>Flávio Lopes</strong> — Bragança</span>
       </div>
     </div>
-  </div>
-
-  <!-- Smartphone Floating Bottom Navigation Bar (SoundWave Glass inspired) -->
-  <nav class="mobile-bottom-nav" aria-label="Navegação Principal Mobile">
-    <button class="mbn-btn active" type="button" data-bottom-nav="player">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
-      <span>Player</span>
-    </button>
-    <button class="mbn-btn" type="button" data-bottom-nav="master">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-      <span>Master</span>
-    </button>
-    <button class="mbn-btn" type="button" data-bottom-nav="dj">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>
-      <span>DJ Pro</span>
-    </button>
-    <button class="mbn-btn" type="button" data-bottom-nav="editor">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-      <span>Editor</span>
-    </button>
-    <button class="mbn-btn" type="button" data-bottom-nav="converter">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5"/></svg>
-      <span>Conv.</span>
-    </button>
-  </nav>
-
-  <!-- Slide-Over Navigation Drawer (Menu Lateral de Recursos) -->
-  <div class="app-drawer-backdrop hidden" id="appDrawerBackdrop"></div>
-  <aside class="app-drawer hidden" id="appDrawer" aria-label="Menu de Recursos SonicForge">
-    <div class="drawer-header">
-      <div>
-        <strong>SonicForge <span class="badge">PRO 3.1</span></strong>
-        <div class="brand-sub">Bragança • Flávio Lopes</div>
-      </div>
-      <button class="icon-btn-sm" id="btnCloseDrawer" type="button" aria-label="Fechar menu">✕</button>
-    </div>
-
-    <div class="drawer-section">
-      <div class="drawer-section-title">Modos &amp; Recursos</div>
-      <button class="drawer-item" type="button" data-drawer-nav="simple">▶ Player Simples</button>
-      <button class="drawer-item" type="button" data-drawer-nav="master">🎚 Master Rack EQ (4 Bandas)</button>
-      <button class="drawer-item" type="button" data-drawer-nav="mixer">🎛 Mesa de Som Pro</button>
-      <button class="drawer-item" type="button" data-drawer-nav="pro">💿 Mesa DJ Pro</button>
-      <button class="drawer-item" type="button" data-drawer-nav="editor">〰 Editor de Áudio</button>
-      <button class="drawer-item" type="button" data-drawer-nav="converter">⇄ Conversor em Lote</button>
-    </div>
-
-    <div class="drawer-section">
-      <div class="drawer-section-title">Sincronização dos Players</div>
-      <select id="drawerSyncSelect" class="drawer-select" aria-label="Sincronização">
-        <option value="sync-track" selected>🔗 Mesma Música em Todos</option>
-        <option value="sync-list">📋 Mesma Lista (faixas livres)</option>
-        <option value="independent">🔀 Listas Independentes</option>
-      </select>
-    </div>
-
-    <div class="drawer-section">
-      <div class="drawer-section-title">Aparência (Temas v3.0)</div>
-      <div class="drawer-theme-grid">
-        <button class="drawer-theme-btn" type="button" data-theme-pick="astral">Astral Neon</button>
-        <button class="drawer-theme-btn" type="button" data-theme-pick="soundwave">SoundWave</button>
-        <button class="drawer-theme-btn" type="button" data-theme-pick="puremix">PureMix</button>
-      </div>
-    </div>
-
-    <div class="drawer-section">
-      <button class="btn btn-primary" id="btnDrawerInstallPwa" type="button" style="width:100%">Instalar / Info do Dispositivo</button>
-    </div>
-  </aside>
-
-  <!-- Toast Notification -->
-  <div class="toast hidden" id="toast"></div>
+  </footer>
 </body>
 </html>
