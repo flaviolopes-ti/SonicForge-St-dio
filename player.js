@@ -1031,7 +1031,7 @@ window.MusicPlayer = (function () {
 
   // --- Persistent Offline Library Storage (IndexedDB — Web, Android & Windows) ---
   const IDB_NAME = 'sonicforge_library_v3';
-  const IDB_VER = 1;
+  const IDB_VER = 2;
   let idbInstance = null;
 
   function openLibraryDB() {
@@ -1044,6 +1044,7 @@ window.MusicPlayer = (function () {
           const db = e.target.result;
           if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
           if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+          if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles');
         };
         req.onsuccess = (e) => {
           idbInstance = e.target.result;
@@ -1059,13 +1060,33 @@ window.MusicPlayer = (function () {
   const MAX_IDB_BLOB_BYTES = 30 * 1024 * 1024; // Avoid OOM crashes on >60/120 min files
 
   async function saveTrackBlob(trackId, item) {
-    const size = (item && typeof item.size === 'number') ? item.size : 0;
-    if (size > MAX_IDB_BLOB_BYTES) {
-      // Very long audio files (>30 MB, e.g. 60-120+ min) stay streamed directly instead of bloating IndexedDB RAM
+    // 1) Never duplicate audio binaries when a native/persistent reference already exists:
+    //    Windows Desktop uses file.path, Android APK uses content:// URI.
+    if (item && (item.path || item.uri || item.androidUri)) {
       return;
     }
+
     const db = await openLibraryDB();
     if (!db) return;
+
+    // 2) Web/Chromium PWA: persist lightweight FileSystemFileHandle (~bytes) instead of audio Blob
+    if (item && item._sfHandle && db.objectStoreNames.contains('handles')) {
+      try {
+        await new Promise((resolve) => {
+          const tx = db.transaction('handles', 'readwrite');
+          tx.objectStore('handles').put(item._sfHandle, trackId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+        return;
+      } catch (_) {}
+    }
+
+    // 3) Fallback for browsers without persistent handles (capped at 30 MB to prevent OOM/bloat)
+    const size = (item && typeof item.size === 'number') ? item.size : 0;
+    if (size > MAX_IDB_BLOB_BYTES) {
+      return;
+    }
     try {
       let blob = null;
       if (item instanceof Blob) {
@@ -1086,6 +1107,33 @@ window.MusicPlayer = (function () {
         notify('Espaço local quase cheio: algumas músicas podem não ficar salvas.');
       }
     }
+  }
+
+  async function clearPlaybackCache() {
+    let freedMB = 0;
+    try {
+      const plugin = getAndroidFolderPlugin();
+      if (plugin && typeof plugin.clearAudioCache === 'function') {
+        const res = await plugin.clearAudioCache();
+        if (res && typeof res.freedBytes === 'number') {
+          freedMB += res.freedBytes / (1024 * 1024);
+        }
+      }
+    } catch (_) {}
+    try {
+      const db = await openLibraryDB();
+      if (db && db.objectStoreNames.contains('blobs')) {
+        await new Promise((resolve) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+    } catch (_) {}
+    notify(freedMB > 0
+      ? `Cache limpo! ${freedMB.toFixed(1)} MB liberados.`
+      : 'Cache de reprodução limpo.');
   }
 
   async function deleteTrackBlobs(trackIds) {
@@ -1158,9 +1206,38 @@ window.MusicPlayer = (function () {
           let url = '';
           let fileObj = null;
 
-          // Load audio Blob from IndexedDB (skip huge >30 MB blobs during startup to prevent OOM on reopen)
-          let blob = null;
-          if (!t.size || t.size <= MAX_IDB_BLOB_BYTES) {
+          // 1) Prefer lightweight FileSystemFileHandle (Web/Chromium PWA) if available
+          let handleObj = null;
+          if (db.objectStoreNames.contains('handles')) {
+            try {
+              handleObj = await new Promise((resolve) => {
+                const tx = db.transaction('handles', 'readonly');
+                const req = tx.objectStore('handles').get(t.id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+              });
+            } catch (_) {
+              handleObj = null;
+            }
+          }
+
+          if (handleObj && typeof handleObj.getFile === 'function') {
+            try {
+              const perm = typeof handleObj.queryPermission === 'function'
+                ? await handleObj.queryPermission({ mode: 'read' })
+                : 'granted';
+              if (perm === 'granted') {
+                const hf = await handleObj.getFile();
+                hf._sfHandle = handleObj;
+                url = URL.createObjectURL(hf);
+                fileObj = hf;
+              }
+            } catch (_) {}
+          }
+
+          // 2) Legacy IndexedDB Blob fallback (skip huge >30 MB blobs during startup to prevent OOM)
+          if (!url && (!t.size || t.size <= MAX_IDB_BLOB_BYTES) && !t.nativeUrl && !t.androidUri) {
+            let blob = null;
             try {
               blob = await new Promise((resolve) => {
                 const tx = db.transaction('blobs', 'readonly');
@@ -1171,19 +1248,21 @@ window.MusicPlayer = (function () {
             } catch (_) {
               blob = null;
             }
+
+            if (blob instanceof Blob) {
+              url = URL.createObjectURL(blob);
+              try {
+                fileObj = new File([blob], t.name || `${t.title}.${t.ext}`, { type: t.type || blob.type || 'audio/mpeg' });
+              } catch (_) {
+                fileObj = Object.assign(blob, { name: t.name || `${t.title}.${t.ext}` });
+              }
+            }
           }
 
-          if (blob instanceof Blob) {
-            url = URL.createObjectURL(blob);
-            try {
-              fileObj = new File([blob], t.name || `${t.title}.${t.ext}`, { type: t.type || blob.type || 'audio/mpeg' });
-            } catch (_) {
-              fileObj = Object.assign(blob, { name: t.name || `${t.title}.${t.ext}` });
-            }
-          } else if (t.nativeUrl && window.sonicforgeDesktop) {
+          if (!url && t.nativeUrl && window.sonicforgeDesktop) {
             url = t.nativeUrl;
             fileObj = toTrackFileWrapper({ name: t.name, type: t.type, size: t.size, path: t.path, url: t.nativeUrl });
-          } else if (t.androidUri && getAndroidFolderPlugin()) {
+          } else if (!url && t.androidUri && getAndroidFolderPlugin()) {
             fileObj = toTrackFileWrapper({ name: t.name, mimeType: t.type, size: t.size, uri: t.androidUri });
           }
 
@@ -1350,7 +1429,10 @@ window.MusicPlayer = (function () {
       if (entry.kind === 'file') {
         try {
           const file = await entry.getFile();
-          if (isAudioFile(file)) outFiles.push(file);
+          if (isAudioFile(file)) {
+            file._sfHandle = entry;
+            outFiles.push(file);
+          }
         } catch (_) {}
       } else if (entry.kind === 'directory') {
         try {
@@ -1512,6 +1594,11 @@ window.MusicPlayer = (function () {
     $('plFileInput').addEventListener('change', (e) => {
       if (e.target.files.length) addFiles(e.target.files);
       e.target.value = '';
+    });
+
+    $('btnDrawerClearCache')?.addEventListener('click', () => {
+      clearPlaybackCache();
+      $('btnCloseDrawer')?.click();
     });
 
     $('plBtnScanFolder').addEventListener('click', scanFolderOrDisk);
