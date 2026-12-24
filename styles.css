@@ -72,11 +72,18 @@ html, body {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  overflow: hidden;
   display: grid;
   place-items: center;
-  color: #fff;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  flex-shrink: 0;
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.35);
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
 .brand-title {
@@ -1519,6 +1526,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .pix-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -1532,6 +1540,8 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
+  flex: 1 1 200px;
 }
 
 .pix-type {
@@ -1543,10 +1553,36 @@ input[type="range"]::-webkit-slider-thumb {
 
 .pix-key {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--accent);
   user-select: all;
+  word-break: break-all;
+}
+
+.pix-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pix-qr-img {
+  width: 196px;
+  height: 196px;
+  max-width: 100%;
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  display: block;
+}
+
+.pix-qr-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 /* Player Mode Bar & Pro Mixer Console */

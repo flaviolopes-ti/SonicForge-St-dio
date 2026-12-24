@@ -6,7 +6,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self';">
   <meta name="theme-color" content="#111116">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <title>SonicForge PRO 3.1 — Player, Master Rack, Editor &amp; Estúdio</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="themes-v3.css">
@@ -31,9 +35,7 @@
           </svg>
         </button>
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M2 12h3l2-7 4 14 3-10 2 5 2-2h4"/>
-          </svg>
+          <img src="favicon.svg" alt="SonicForge PRO" class="brand-logo-img" width="34" height="34">
         </div>
         <div>
           <h1 class="brand-title">SonicForge <span class="badge">PRO 3.1</span></h1>
@@ -1682,10 +1684,14 @@
         </div>
         <div class="pix-box">
           <div class="pix-info">
-            <span class="pix-type">Chave Pix (Celular)</span>
-            <code class="pix-key" id="pixKeyText">71985190028</code>
+            <span class="pix-type">Chave Pix (Aleatória)</span>
+            <code class="pix-key" id="pixKeyText">bb52fa0e-2d48-4cf8-b979-83dda2bdf038</code>
           </div>
           <button class="btn btn-primary" id="btnCopyPix" type="button">Copiar Chave Pix</button>
+        </div>
+        <div class="pix-qr-wrap">
+          <img src="pix-qrcode.png" alt="QR Code Pix" class="pix-qr-img">
+          <span class="pix-qr-hint">Escaneie o QR Code no aplicativo do seu banco</span>
         </div>
       </div>
       <div class="modal-footer">

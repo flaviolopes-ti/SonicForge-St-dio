@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonicforge-pro-v3.2.0';
+const CACHE_NAME = 'sonicforge-pro-v3.2.2';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,14 @@ const ASSETS = [
   './manifest.json',
   './manifest-windows.json',
   './manifest-mobile.json',
-  './icon.png'
+  './icon.png',
+  './icon-192x192.png',
+  './apple-touch-icon.png',
+  './favicon.svg',
+  './favicon.ico',
+  './favicon-16x16.png',
+  './favicon-32x32.png',
+  './pix-qrcode.png'
 ];
 
 self.addEventListener('install', (e) => {

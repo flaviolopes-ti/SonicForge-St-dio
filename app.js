@@ -322,12 +322,32 @@
     updateFxLabels();
   }
 
-  // --- Undo / Redo ---
+  // --- Undo / Redo (memory-safe for >60/120 min audio files) ---
+  function getMaxUndoForBuffer(buf) {
+    if (!buf) return MAX_UNDO;
+    const dur = buf.duration || 0;
+    if (dur > 2700) return 0; // >45 min: avoid multi-GB Float32 PCM clones
+    if (dur > 1200) return 1; // 20-45 min
+    if (dur > 600) return 2;  // 10-20 min
+    return MAX_UNDO;
+  }
+
   function pushUndo() {
     if (!currentBuffer) return;
-    undoStack.push(DSP.cloneBuffer(getAudioContext(), currentBuffer));
-    if (undoStack.length > MAX_UNDO) undoStack.shift();
-    redoStack = [];
+    const limit = getMaxUndoForBuffer(currentBuffer);
+    if (limit <= 0) {
+      undoStack = [];
+      redoStack = [];
+      updateUIState();
+      return;
+    }
+    try {
+      undoStack.push(DSP.cloneBuffer(getAudioContext(), currentBuffer));
+      while (undoStack.length > limit) undoStack.shift();
+      redoStack = [];
+    } catch (_) {
+      undoStack = [];
+    }
     updateUIState();
   }
 
@@ -1423,9 +1443,9 @@
       renderBatchTable();
 
       try {
-        // Avoid loading/decoding huge pre-converted files (>40 MB, e.g. >60 min) into renderer RAM
-        const isLargePreConverted = preConverted && typeof file.size === 'number' && file.size > 40 * 1024 * 1024;
-        if (!isLargePreConverted) {
+        // Avoid loading/decoding huge files (>40 MB, e.g. >60 min) into renderer RAM eagerly
+        const isLargeFile = typeof file.size === 'number' && file.size > 40 * 1024 * 1024;
+        if (!isLargeFile) {
           const arr = await file.arrayBuffer();
           if (preConverted) {
             item.blob = new Blob([arr]);

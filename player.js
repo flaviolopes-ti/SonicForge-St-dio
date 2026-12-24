@@ -846,10 +846,10 @@ window.MusicPlayer = (function () {
     $('playerTrackMeta').textContent = `${track.ext.toUpperCase()} • ${formatMMSS(track.duration)} • ${(track.file.size / (1024 * 1024)).toFixed(2)} MB`;
     $('playerFormatBadge').textContent = track.ext.toUpperCase();
 
-    // Update embedded album/artist cover art behind sound waves
+    // Update embedded album/artist cover art behind sound waves (skip on very large files to keep memory low)
     if (track.coverUrl !== undefined) {
       applyCoverArtUI(track.coverUrl);
-    } else if (track.file && !(track.file.androidUri && track.file.size > 40 * 1024 * 1024)) {
+    } else if (track.file && (!track.file.size || track.file.size <= 40 * 1024 * 1024)) {
       applyCoverArtUI(null);
       extractCoverArt(track.file).then((url) => {
         track.coverUrl = url || '';
@@ -985,11 +985,26 @@ window.MusicPlayer = (function () {
         androidUri: uri,
         arrayBuffer: async () => {
           const plugin = getAndroidFolderPlugin();
-          if (!plugin || typeof plugin.readFileBase64 !== 'function') {
+          if (!plugin) {
             throw new Error('Plugin Android indisponível para ler arquivo.');
           }
-          const res = await plugin.readFileBase64({ uri });
-          return base64ToArrayBuffer(res.base64);
+          // Prefer disk-cached streaming URL + fetch to avoid huge Base64 bridge OOM on >60/120 min files
+          if (typeof plugin.resolvePlayableUrl === 'function') {
+            const resolved = await plugin.resolvePlayableUrl({
+              uri,
+              name: item.name || 'audio.mp3',
+              size: item.size || 0
+            });
+            if (resolved && resolved.url) {
+              const resp = await fetch(resolved.url);
+              if (resp.ok) return await resp.arrayBuffer();
+            }
+          }
+          if (typeof plugin.readFileBase64 === 'function') {
+            const res = await plugin.readFileBase64({ uri });
+            return base64ToArrayBuffer(res.base64);
+          }
+          throw new Error('Não foi possível ler o arquivo no Android.');
         }
       };
     }
@@ -1028,7 +1043,14 @@ window.MusicPlayer = (function () {
     });
   }
 
+  const MAX_IDB_BLOB_BYTES = 30 * 1024 * 1024; // Avoid OOM crashes on >60/120 min files
+
   async function saveTrackBlob(trackId, item) {
+    const size = (item && typeof item.size === 'number') ? item.size : 0;
+    if (size > MAX_IDB_BLOB_BYTES) {
+      // Very long audio files (>30 MB, e.g. 60-120+ min) stay streamed directly instead of bloating IndexedDB RAM
+      return;
+    }
     const db = await openLibraryDB();
     if (!db) return;
     try {
@@ -1039,7 +1061,7 @@ window.MusicPlayer = (function () {
         const ab = await item.arrayBuffer();
         blob = new Blob([ab], { type: item.type || 'audio/mpeg' });
       }
-      if (!blob) return;
+      if (!blob || blob.size > MAX_IDB_BLOB_BYTES) return;
       await new Promise((resolve) => {
         const tx = db.transaction('blobs', 'readwrite');
         tx.objectStore('blobs').put(blob, trackId);
@@ -1123,13 +1145,20 @@ window.MusicPlayer = (function () {
           let url = '';
           let fileObj = null;
 
-          // Load audio Blob from IndexedDB
-          const blob = await new Promise((resolve) => {
-            const tx = db.transaction('blobs', 'readonly');
-            const req = tx.objectStore('blobs').get(t.id);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => resolve(null);
-          });
+          // Load audio Blob from IndexedDB (skip huge >30 MB blobs during startup to prevent OOM on reopen)
+          let blob = null;
+          if (!t.size || t.size <= MAX_IDB_BLOB_BYTES) {
+            try {
+              blob = await new Promise((resolve) => {
+                const tx = db.transaction('blobs', 'readonly');
+                const req = tx.objectStore('blobs').get(t.id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+              });
+            } catch (_) {
+              blob = null;
+            }
+          }
 
           if (blob instanceof Blob) {
             url = URL.createObjectURL(blob);
