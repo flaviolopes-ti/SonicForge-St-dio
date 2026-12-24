@@ -91,6 +91,63 @@ window.MusicPlayer = (function () {
     return playlists.find(l => l.id === activeListId) || playlists[0];
   }
 
+  function getAndroidFolderPlugin() {
+    return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SonicForgeFolder) || null;
+  }
+
+  function notifyNativePlayback(playing, title) {
+    try {
+      const plugin = getAndroidFolderPlugin();
+      if (plugin && typeof plugin.setPlaybackState === 'function') {
+        plugin.setPlaybackState({ playing: !!playing, title: title || 'Reproduzindo áudio...' }).catch(() => {});
+      }
+    } catch (_) {}
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+      }
+    } catch (_) {}
+  }
+
+  function updateMediaSession(track) {
+    if (!('mediaSession' in navigator) || !track) return;
+    try {
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title || 'SonicForge PRO',
+          artist: 'SonicForge PRO',
+          album: (getActiveList() && getActiveList().name) || 'Biblioteca'
+        });
+      }
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (audioEl && audioEl.paused) {
+          ensureAudioPipeline();
+          audioEl.play().catch(() => {});
+        }
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (audioEl && !audioEl.paused) audioEl.pause();
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
+      navigator.mediaSession.setActionHandler('nexttrack', () => playNext(false));
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (audioEl && typeof details.seekTime === 'number' && isFinite(audioEl.duration)) {
+          audioEl.currentTime = Math.max(0, Math.min(audioEl.duration, details.seekTime));
+        }
+      });
+    } catch (_) {}
+  }
+
+  function base64ToArrayBuffer(b64) {
+    const binary = atob(b64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+  }
+
   function ensureAudioPipeline() {
     if (!audioEl) {
       audioEl = new Audio();
@@ -100,10 +157,13 @@ window.MusicPlayer = (function () {
       audioEl.addEventListener('ended', handleTrackEnded);
       audioEl.addEventListener('play', () => {
         updatePlayPauseIcons(true);
-        startVisualizer();
+        notifyNativePlayback(true, deckATrack ? deckATrack.title : 'Reproduzindo áudio...');
+        if (!document.hidden) startVisualizer();
       });
       audioEl.addEventListener('pause', () => {
         updatePlayPauseIcons(false);
+        const stillPlayingB = audioElB && !audioElB.paused;
+        if (!stillPlayingB) notifyNativePlayback(false);
       });
     }
 
@@ -589,11 +649,19 @@ window.MusicPlayer = (function () {
 
   function startVisualizer() {
     if (visAnimId) cancelAnimationFrame(visAnimId);
+    if (document.hidden) {
+      visAnimId = null;
+      return;
+    }
     const canvas = $('playerVisualizer');
     const isMob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
     let frameCount = 0;
 
     const draw = () => {
+      if (document.hidden) {
+        visAnimId = null;
+        return;
+      }
       const activeA = audioEl && !audioEl.paused;
       const activeB = audioElB && !audioElB.paused;
       const playerHidden = $('playerView')?.classList.contains('hidden');
@@ -616,6 +684,24 @@ window.MusicPlayer = (function () {
     };
     draw();
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (visAnimId) {
+        cancelAnimationFrame(visAnimId);
+        visAnimId = null;
+      }
+      // Keep AudioContext running while music plays so lock/unlock stays seamless
+      if (playerCtx && playerCtx.state === 'suspended' && ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused))) {
+        playerCtx.resume().catch(() => {});
+      }
+    } else if ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused)) {
+      if (playerCtx && (playerCtx.state === 'suspended' || playerCtx.state === 'interrupted')) {
+        playerCtx.resume().catch(() => {});
+      }
+      startVisualizer();
+    }
+  });
 
   // --- Offline Embedded Cover Art Extractor (ID3v2 APIC + FLAC PICTURE) ---
   function readSynchsafe(bytes, off) {
@@ -715,7 +801,7 @@ window.MusicPlayer = (function () {
     }
   }
 
-  function loadTrackToDeckA(track, autoPlay = true) {
+  async function loadTrackToDeckA(track, autoPlay = true) {
     if (!track) return;
     if (onBeforePlay) onBeforePlay();
     ensureAudioPipeline();
@@ -723,10 +809,32 @@ window.MusicPlayer = (function () {
     deckATrack = track;
     currentTrackId = track.id;
     selectedTrackId = track.id;
+
+    // Resolve Android SAF content:// URI lazily into a local cached URL for smooth streaming/seeking
+    if (!track.url && track.androidUri) {
+      const plugin = getAndroidFolderPlugin();
+      if (plugin && typeof plugin.resolvePlayableUrl === 'function') {
+        try {
+          const res = await plugin.resolvePlayableUrl({
+            uri: track.androidUri,
+            name: (track.file && track.file.name) || `${track.title}.${track.ext}`,
+            size: (track.file && track.file.size) || 0
+          });
+          if (currentTrackId !== track.id) return;
+          if (res && res.url) track.url = res.url;
+        } catch (err) {
+          console.error(err);
+          notify('Não foi possível abrir esta faixa da pasta.');
+          return;
+        }
+      }
+    }
+
     audioEl.src = track.url;
     if (playerMode !== 'pro') {
       audioEl.playbackRate = parseFloat($('plSpeed').value) || 1;
     }
+    updateMediaSession(track);
     if (autoPlay) {
       audioEl.play().catch(err => {
         console.error(err);
@@ -741,12 +849,14 @@ window.MusicPlayer = (function () {
     // Update embedded album/artist cover art behind sound waves
     if (track.coverUrl !== undefined) {
       applyCoverArtUI(track.coverUrl);
-    } else {
+    } else if (track.file && !(track.file.androidUri && track.file.size > 40 * 1024 * 1024)) {
       applyCoverArtUI(null);
       extractCoverArt(track.file).then((url) => {
         track.coverUrl = url || '';
         if (currentTrackId === track.id) applyCoverArtUI(url);
       });
+    } else {
+      applyCoverArtUI(null);
     }
 
     updateDeckButtons();
@@ -866,6 +976,23 @@ window.MusicPlayer = (function () {
 
   function toTrackFileWrapper(item) {
     if (item instanceof Blob) return item;
+    if (item.uri || item.androidUri) {
+      const uri = item.uri || item.androidUri;
+      return {
+        name: item.name,
+        type: item.mimeType || item.type || 'audio/mpeg',
+        size: item.size || 0,
+        androidUri: uri,
+        arrayBuffer: async () => {
+          const plugin = getAndroidFolderPlugin();
+          if (!plugin || typeof plugin.readFileBase64 !== 'function') {
+            throw new Error('Plugin Android indisponível para ler arquivo.');
+          }
+          const res = await plugin.readFileBase64({ uri });
+          return base64ToArrayBuffer(res.base64);
+        }
+      };
+    }
     return {
       name: item.name,
       size: item.size || 0,
@@ -961,7 +1088,8 @@ window.MusicPlayer = (function () {
             type: (t.file && t.file.type) || 'audio/mpeg',
             size: (t.file && t.file.size) || 0,
             nativeUrl: (t.file && t.file.path && typeof t.url === 'string' && t.url.startsWith('file://')) ? t.url : '',
-            path: (t.file && t.file.path) || ''
+            path: (t.file && t.file.path) || '',
+            androidUri: t.androidUri || (t.file && t.file.androidUri) || ''
           }))
         }))
       };
@@ -1013,13 +1141,16 @@ window.MusicPlayer = (function () {
           } else if (t.nativeUrl && window.sonicforgeDesktop) {
             url = t.nativeUrl;
             fileObj = toTrackFileWrapper({ name: t.name, type: t.type, size: t.size, path: t.path, url: t.nativeUrl });
+          } else if (t.androidUri && getAndroidFolderPlugin()) {
+            fileObj = toTrackFileWrapper({ name: t.name, mimeType: t.type, size: t.size, uri: t.androidUri });
           }
 
-          if (url && fileObj) {
+          if ((url || t.androidUri) && fileObj) {
             restoredTracks.push({
               id: t.id,
               file: fileObj,
-              url,
+              url: url || '',
+              androidUri: t.androidUri || '',
               title: t.title,
               ext: t.ext,
               duration: t.duration || 0
@@ -1137,19 +1268,23 @@ window.MusicPlayer = (function () {
     for (let i = 0; i < candidates.length; i += CONCURRENCY) {
       const batch = candidates.slice(i, i + CONCURRENCY);
       const tracks = await Promise.all(batch.map(async (item) => {
-        const isNative = !(item instanceof Blob) && typeof item.url === 'string';
-        const url = isNative ? item.url : URL.createObjectURL(item);
+        const isAndroidSaf = !(item instanceof Blob) && typeof item.uri === 'string';
+        const isNative = !isAndroidSaf && !(item instanceof Blob) && typeof item.url === 'string';
+        const url = isAndroidSaf ? '' : (isNative ? item.url : URL.createObjectURL(item));
         const extMatch = item.name.match(/\.([^.]+)$/);
         const ext = extMatch ? extMatch[1].toLowerCase() : 'audio';
         const title = item.name.replace(/\.[^/.]+$/, '');
-        const duration = await probeDuration(url);
+        const duration = isAndroidSaf ? (Number(item.duration) || 0) : await probeDuration(url);
         const id = 'trk_' + Math.random().toString(36).slice(2, 10);
-        // Save binary audio offline so playlists persist on Web, Android & Windows
-        await saveTrackBlob(id, item);
+        // Save binary audio offline for Web/Blob tracks (Android SAF persists by URI)
+        if (!isAndroidSaf) {
+          await saveTrackBlob(id, item);
+        }
         return {
           id,
           file: toTrackFileWrapper(item),
           url,
+          androidUri: isAndroidSaf ? item.uri : '',
           title,
           ext,
           duration
@@ -1198,6 +1333,21 @@ window.MusicPlayer = (function () {
         return;
       }
     }
+    const androidFolder = getAndroidFolderPlugin();
+    if (androidFolder && typeof androidFolder.scanFolder === 'function') {
+      try {
+        notify('Selecione uma pasta de músicas...');
+        const res = await androidFolder.scanFolder();
+        if (!res || res.canceled) return;
+        notify(`Varredura concluída (${res.files.length} arquivo(s)). Carregando...`);
+        await addFiles(res.files);
+        return;
+      } catch (err) {
+        console.error(err);
+        notify('Erro ao escanear pasta no Android.');
+        return;
+      }
+    }
     if (location.protocol !== 'file:' && typeof window.showDirectoryPicker === 'function') {
       try {
         const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
@@ -1212,7 +1362,14 @@ window.MusicPlayer = (function () {
         // Fallback to webkitdirectory below if restricted
       }
     }
-    $('plFolderInput').click();
+    const folderInput = $('plFolderInput');
+    const isAndroidBrowser = /Android/i.test(navigator.userAgent || '');
+    if (isAndroidBrowser || !('webkitdirectory' in folderInput)) {
+      notify('Selecione um ou mais áudios da pasta (seu navegador não permite escanear diretório).');
+      $('plFileInput').click();
+      return;
+    }
+    folderInput.click();
   }
 
   // --- Playlist Rendering & Organization ---

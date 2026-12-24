@@ -78,29 +78,7 @@ html[data-theme="puremix"] {
   --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* --- Theme 4: Prism Light Glass (Periwinkle / Lavender Frost) --- */
-html[data-theme="prism"] {
-  --bg-root: #cbd2f8;
-  --bg-root-grad: radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.65), transparent 45%),
-                  radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.45), transparent 48%),
-                  radial-gradient(circle at 50% 92%, rgba(96, 165, 250, 0.38), transparent 52%),
-                  linear-gradient(145deg, #d7ddff 0%, #aeb8f4 52%, #b8c2fb 100%);
-  --bg-panel: rgba(255, 255, 255, 0.44);
-  --bg-elevated: rgba(255, 255, 255, 0.64);
-  --bg-input: rgba(255, 255, 255, 0.55);
-  --border: rgba(255, 255, 255, 0.68);
-  --border-light: rgba(124, 58, 237, 0.42);
-  --text-main: #1d2040;
-  --text-muted: #4b5078;
-  --accent: #7c3aed;
-  --accent-2: #6366f1;
-  --accent-3: #ec4899;
-  --accent-hover: #6d28d9;
-  --accent-soft: rgba(124, 58, 237, 0.14);
-  --glow-main: 0 8px 24px rgba(124, 58, 237, 0.25);
-  --glass-blur: blur(22px);
-  --card-shadow: 0 12px 32px rgba(67, 74, 148, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
+/* --- Theme 4 removed (Prism Light) --- */
 
 /* Editor Transport & File Bar (inside Editor View, above Edit Toolbar) */
 .editor-transport-bar {
@@ -582,7 +560,6 @@ html, body {
 .swatch-astral { background: linear-gradient(135deg, #16161d, #ec4899, #8b5cf6); }
 .swatch-soundwave { background: linear-gradient(135deg, #0d1233, #6366f1, #a855f7); }
 .swatch-puremix { background: linear-gradient(135deg, #1b1b20, #fb923c, #38bdf8); }
-.swatch-prism { background: linear-gradient(135deg, #e2e8ff, #a78bfa, #60a5fa); }
 .swatch-meta {
   display: flex;
   flex-direction: column;
@@ -1463,7 +1440,7 @@ html, body {
     display: inline-block;
   }
 
-  /* Mobile Editor de Áudio — clean vertical stack, ZERO overlap, respects .hidden */
+  /* Mobile Editor de Áudio — clean vertical stack, Rack ABOVE Metadados & Capa */
   .workspace:not(.hidden) {
     display: flex;
     flex-direction: column;
@@ -1478,10 +1455,115 @@ html, body {
     height: auto;
   }
   .editor-main {
+    display: contents !important;
+  }
+  .editor-transport-bar { order: 1; }
+  .edit-toolbar { order: 2; }
+  .editor-main .waveform-stage { order: 3; min-height: 255px !important; }
+  .editor-main .waveform-wrap { height: 185px !important; min-height: 160px !important; }
+  .editor-main .meters-panel { order: 4; margin-top: 0 !important; }
+  .dsp-sidebar {
+    order: 5 !important;
     width: 100% !important;
-    min-width: 0 !important;
+    max-width: 100% !important;
+    border-left: none !important;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden !important;
+    height: auto !important;
+  }
+  .editor-pro-tools {
+    order: 6 !important;
+    padding: 0 0 18px !important;
+    border-top: none !important;
+    margin-top: 0 !important;
+  }
+  .dsp-sidebar .rack-scroll {
+    max-height: none !important;
     overflow: visible !important;
   }
+  .dsp-sidebar .fx-module {
+    margin-bottom: 6px;
+  }
+  /* Compact 2-row Editor Transport Bar on mobile (instead of 3 stacked rows) */
+  .editor-transport-bar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+  }
+  .editor-transport-bar .transport-bar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 3px !important;
+    flex-shrink: 0 !important;
+    width: auto !important;
+    justify-content: flex-start !important;
+  }
+  .editor-transport-bar .transport-bar .icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+  }
+  .editor-transport-bar .lcd-display {
+    flex: 1 1 110px !important;
+    min-width: 0 !important;
+    padding: 3px 8px !important;
+    text-align: right !important;
+  }
+  .editor-transport-bar .lcd-time {
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+  }
+  .editor-transport-bar .lcd-meta {
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .editor-transport-bar .editor-file-actions {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    overflow-x: auto !important;
+  }
+  .editor-transport-bar .editor-file-actions .icon-btn {
+    width: 34px !important;
+    height: 32px !important;
+    flex-shrink: 0 !important;
+  }
+  .editor-transport-bar .editor-file-actions .btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+  .ed-lbl-full {
+    display: none !important;
+  }
+  .ed-lbl-short {
+    display: inline !important;
+  }
+  .ed-sel-autosave-bar {
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+  .ed-sel-controls,
+  .ed-autosave-controls {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+  .ed-sel-inputs input[type="number"] {
+    width: 52px !important;
+  }
+
   .edit-toolbar {
     flex-wrap: wrap !important;
     gap: 6px !important;
@@ -1706,30 +1788,6 @@ html.device-electron .topbar {
   padding-top: 4px;
 }
 
-/* Prism Light Theme legibility overrides */
-html[data-theme="prism"] .mr-spectrum-wrap {
-  background: linear-gradient(180deg, rgba(24, 28, 64, 0.92), rgba(40, 44, 92, 0.90));
-}
-html[data-theme="prism"] .mr-console-deck {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.56), rgba(226, 232, 255, 0.52));
-}
-html[data-theme="prism"] .mr-fader-val,
-html[data-theme="prism"] .mr-knob-val,
-html[data-theme="prism"] .mr-vu-db {
-  color: #1d2040;
-}
-html[data-theme="prism"] .mr-knob-cap .mr-knob-val {
-  color: #ffffff;
-}
-html[data-theme="prism"] .playlist-table tbody tr:hover {
-  background: rgba(124, 58, 237, 0.08);
-}
-html[data-theme="prism"] .playlist-table th,
-html[data-theme="prism"] .batch-table th {
-  background: rgba(255, 255, 255, 0.45);
-  color: #313566;
-}
-
 /* =========================================================================
    Studio PRO 3.1 Tools Panel (inside Editor de Áudio, below meters)
    ========================================================================= */
@@ -1739,8 +1797,28 @@ html[data-theme="prism"] .batch-table th {
 }
 .editor-main .waveform-stage {
   position: relative;
-  overflow: visible;
-  z-index: 20;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 295px;
+  overflow: hidden;
+  z-index: 2;
+}
+.editor-main .waveform-wrap {
+  flex: 0 0 auto;
+  height: 220px;
+  min-height: 180px;
+  position: relative;
+}
+.editor-main .scroll-bar-wrap,
+.editor-main .ed-sel-autosave-bar {
+  flex-shrink: 0;
+}
+.editor-main .meters-panel {
+  flex-shrink: 0;
+  height: auto;
+  min-height: 132px;
+  overflow: hidden;
+  margin-top: 8px;
 }
 .editor-main .empty-overlay {
   position: absolute;
@@ -1756,6 +1834,40 @@ html[data-theme="prism"] .batch-table th {
   margin-top: 8px;
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
+}
+
+/* Accordion ("efeito sanfona") styles for Editor Rack & Metadata */
+.ed-acc-trigger {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ed-acc-chevron {
+  display: inline-block;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: transform 0.18s ease;
+  margin-left: auto;
+}
+.ed-acc-trigger[aria-expanded="false"] .ed-acc-chevron {
+  transform: rotate(-90deg);
+}
+.ed-acc-body.is-collapsed {
+  display: none !important;
+}
+.dsp-rack-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.studio-card-head.ed-acc-trigger {
+  width: 100%;
 }
 .studio-header h2 {
   font-size: 19px;

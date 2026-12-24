@@ -10,8 +10,7 @@ const SonicForgePlatform = (() => {
   const THEMES = [
     { id: 'astral', label: 'Astral Neon', desc: 'Matte escuro com anéis magenta/violeta', metaColor: '#111116' },
     { id: 'soundwave', label: 'SoundWave Glass', desc: 'Glassmorphism índigo/azul vibrante', metaColor: '#0e1330' },
-    { id: 'puremix', label: 'PureMix Studio', desc: 'Console analógico 4 bandas', metaColor: '#16161a' },
-    { id: 'prism', label: 'Prism Light', desc: 'Glassmorphism lavanda claro', metaColor: '#8d9bf5' }
+    { id: 'puremix', label: 'PureMix Studio', desc: 'Console analógico 4 bandas', metaColor: '#16161a' }
   ];
 
   let deferredPrompt = null;

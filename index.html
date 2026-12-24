@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self';">
   <meta name="theme-color" content="#111116">
   <link rel="manifest" href="manifest.json">
@@ -65,7 +65,6 @@
               <option value="astral" selected>Astral Neon</option>
               <option value="soundwave">SoundWave Glass</option>
               <option value="puremix">PureMix Studio</option>
-              <option value="prism">Prism Light</option>
             </select>
           </div>
           <span class="pwa-device-pill" id="pwaDeviceBadge" title="Dispositivo detectado automaticamente">WEB</span>
@@ -115,14 +114,14 @@
             <button class="icon-btn" id="btnRedo" title="Refazer (Ctrl+Y)" disabled>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>
             </button>
-            <label class="btn btn-secondary file-label" for="fileInputMain">
+            <label class="btn btn-secondary file-label" for="fileInputMain" title="Abrir Áudio">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-              Abrir Áudio
+              <span class="ed-lbl-full">Abrir Áudio</span><span class="ed-lbl-short">Abrir</span>
             </label>
             <input type="file" id="fileInputMain" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
-            <button class="btn btn-primary" id="btnOpenExport" disabled>
+            <button class="btn btn-primary" id="btnOpenExport" disabled title="Exportar / Converter">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-              Exportar / Converter
+              <span class="ed-lbl-full">Exportar / Converter</span><span class="ed-lbl-short">Exportar</span>
             </button>
           </div>
         </div>
@@ -186,6 +185,39 @@
             <input type="range" id="scrollSlider" min="0" max="1" step="0.001" value="0" disabled title="Rolar linha do tempo">
             <div class="selection-info" id="selectionInfo">Seleção: Nenhuma</div>
           </div>
+
+          <!-- Touch-Friendly Selection & Auto-Save Controls -->
+          <div class="ed-sel-autosave-bar">
+            <div class="ed-sel-controls" aria-label="Controles de seleção de trecho">
+              <button class="tool-btn" id="btnMarkIn" type="button" disabled title="Definir início da seleção na posição atual">[ Início</button>
+              <button class="tool-btn" id="btnMarkOut" type="button" disabled title="Definir fim da seleção na posição atual">Fim ]</button>
+              <div class="ed-sel-inputs">
+                <input type="number" id="selStartInput" min="0" step="0.01" placeholder="0.00" disabled aria-label="Início da seleção (segundos)" title="Início (s)">
+                <span class="ed-sel-sep">→</span>
+                <input type="number" id="selEndInput" min="0" step="0.01" placeholder="0.00" disabled aria-label="Fim da seleção (segundos)" title="Fim (s)">
+                <span class="ed-sel-unit">s</span>
+              </div>
+              <button class="tool-btn" id="btnSelAll" type="button" disabled title="Selecionar áudio inteiro">Tudo</button>
+              <button class="tool-btn" id="btnClearSel" type="button" disabled title="Limpar seleção">Limpar</button>
+            </div>
+
+            <div class="ed-autosave-controls" aria-label="Salvamento automático da edição">
+              <label class="ed-as-toggle" title="Ativar/desativar backup automático no navegador/app">
+                <input type="checkbox" id="chkEdAutoSave" checked>
+                <span>Auto-salvar</span>
+              </label>
+              <select id="selEdAutoSaveInterval" class="ed-as-select" title="Intervalo do salvamento automático" aria-label="Intervalo de salvamento automático">
+                <option value="15">15s</option>
+                <option value="30">30s</option>
+                <option value="60" selected>1 min</option>
+                <option value="120">2 min</option>
+                <option value="300">5 min</option>
+              </select>
+              <button class="tool-btn" id="btnEdSaveNow" type="button" disabled title="Salvar cópia de segurança agora">Salvar agora</button>
+              <button class="tool-btn ed-as-discard hidden" id="btnEdDiscardDraft" type="button" title="Remover cópia de restauração salva">Descartar</button>
+              <span class="ed-as-status" id="edAutoSaveStatus">Sem backup</span>
+            </div>
+          </div>
         </div>
 
         <!-- Bottom Telemetry: Spectrum Analyzer & Stereo VU Meter -->
@@ -229,11 +261,13 @@
 
         <!-- Metadados & Capa (ID3v2.3) inside Editor de Áudio -->
         <section class="editor-pro-tools" aria-label="Editor de Metadados e Capa">
-          <section class="studio-card" aria-label="Editor de Metadados ID3">
-            <div class="studio-card-head">
+          <section class="studio-card ed-accordion-card" id="edMetadataAccordion" aria-label="Editor de Metadados ID3">
+            <div class="studio-card-head ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="edMetadataBody">
               <span class="deck-badge">TAGS ID3v2.3</span>
               <h3>Metadados &amp; Capa</h3>
+              <span class="ed-acc-chevron" aria-hidden="true">▾</span>
             </div>
+            <div class="ed-acc-body" id="edMetadataBody">
             <p class="studio-card-desc">Edite título, artista, álbum, gênero, ano e insira a imagem de capa embutida no MP3.</p>
             <div class="studio-actions-row">
               <label class="btn btn-primary file-label" for="stId3FileInput">Abrir Áudio / MP3</label>
@@ -264,24 +298,29 @@
               <button class="btn btn-primary" id="stId3SaveBtn" type="button" disabled>Salvar e Baixar MP3</button>
               <button class="btn btn-secondary" id="stId3SendPlaylistBtn" type="button" disabled>Enviar p/ Playlist</button>
             </div>
+            </div>
           </section>
         </section>
       </section>
 
       <!-- Right Sidebar: DSP & Mastering Rack -->
-      <aside class="dsp-sidebar">
-        <div class="sidebar-header">
-          <h2>Rack de Efeitos &amp; Master</h2>
+      <aside class="dsp-sidebar" id="dspSidebarAccordion">
+        <div class="sidebar-header ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="dspRackBody">
+          <h2>Rack de Efeitos &amp; Master <span class="ed-acc-chevron" aria-hidden="true">▾</span></h2>
           <label class="toggle-pill" title="Ativar/Desativar prévia dos efeitos em tempo real">
             <input type="checkbox" id="chkLiveFx" checked>
             <span>Prévia Ativa</span>
           </label>
         </div>
 
+        <div class="dsp-rack-body ed-acc-body" id="dspRackBody">
         <div class="rack-scroll">
           <!-- Master Gain & Speed -->
           <div class="fx-module">
-            <div class="fx-title">Saída &amp; Velocidade</div>
+            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModSpeed">
+              <span>Saída &amp; Velocidade</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
+            </div>
+            <div class="fx-module-body ed-acc-body" id="fxModSpeed">
             <div class="control-row">
               <label for="fxGain">Ganho <span class="val" id="valGain">0.0 dB</span></label>
               <input type="range" id="fxGain" min="-24" max="24" step="0.5" value="0">
@@ -294,11 +333,15 @@
               <label for="fxSpeed">Velocidade / Tom <span class="val" id="valSpeed">1.00x</span></label>
               <input type="range" id="fxSpeed" min="0.5" max="2.0" step="0.05" value="1">
             </div>
+            </div>
           </div>
 
           <!-- 3-Band EQ + Filters -->
           <div class="fx-module">
-            <div class="fx-title">Equalizador Paramétrico</div>
+            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModEq">
+              <span>Equalizador Paramétrico</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
+            </div>
+            <div class="fx-module-body ed-acc-body" id="fxModEq">
             <div class="control-row">
               <label for="fxEqLow">Graves (100 Hz) <span class="val" id="valEqLow">0 dB</span></label>
               <input type="range" id="fxEqLow" min="-15" max="15" step="0.5" value="0">
@@ -319,11 +362,15 @@
               <label for="fxLpf">Corte Agudos (LPF) <span class="val" id="valLpf">20000 Hz</span></label>
               <input type="range" id="fxLpf" min="1000" max="20000" step="100" value="20000">
             </div>
+            </div>
           </div>
 
           <!-- Dynamics Compressor -->
           <div class="fx-module">
-            <div class="fx-title">Compressor Dinâmico</div>
+            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModComp">
+              <span>Compressor Dinâmico</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
+            </div>
+            <div class="fx-module-body ed-acc-body" id="fxModComp">
             <div class="control-row">
               <label for="fxCompThresh">Threshold <span class="val" id="valCompThresh">0 dB</span></label>
               <input type="range" id="fxCompThresh" min="-50" max="0" step="1" value="0">
@@ -332,11 +379,15 @@
               <label for="fxCompRatio">Ratio <span class="val" id="valCompRatio">1:1</span></label>
               <input type="range" id="fxCompRatio" min="1" max="20" step="0.5" value="1">
             </div>
+            </div>
           </div>
 
           <!-- Spatial: Delay & Reverb -->
           <div class="fx-module">
-            <div class="fx-title">Espacialização (Eco &amp; Reverb)</div>
+            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModSpace">
+              <span>Espacialização (Eco &amp; Reverb)</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
+            </div>
+            <div class="fx-module-body ed-acc-body" id="fxModSpace">
             <div class="control-row">
               <label for="fxDelayMix">Eco (Delay Mix) <span class="val" id="valDelayMix">0%</span></label>
               <input type="range" id="fxDelayMix" min="0" max="0.8" step="0.02" value="0">
@@ -349,11 +400,15 @@
               <label for="fxReverbMix">Reverb de Sala <span class="val" id="valReverbMix">0%</span></label>
               <input type="range" id="fxReverbMix" min="0" max="0.85" step="0.02" value="0">
             </div>
+            </div>
           </div>
 
           <!-- 6 Creative & Modulation Effects -->
           <div class="fx-module">
-            <div class="fx-title">Modulação &amp; Criativos</div>
+            <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModMod">
+              <span>Modulação &amp; Criativos</span><span class="ed-acc-chevron" aria-hidden="true">▾</span>
+            </div>
+            <div class="fx-module-body ed-acc-body" id="fxModMod">
             <div class="control-row">
               <label for="fxChorus">Chorus <span class="val" id="valChorus">0%</span></label>
               <input type="range" id="fxChorus" min="0" max="0.9" step="0.02" value="0">
@@ -378,12 +433,14 @@
               <label for="fxSubbass">Subgrave (55 Hz) <span class="val" id="valSubbass">0 dB</span></label>
               <input type="range" id="fxSubbass" min="0" max="15" step="0.5" value="0">
             </div>
+            </div>
           </div>
         </div>
 
         <div class="sidebar-footer">
           <button class="btn btn-secondary" id="btnResetFx">Resetar Rack</button>
           <button class="btn btn-primary" id="btnApplyFx" disabled>Aplicar ao Áudio</button>
+        </div>
         </div>
       </aside>
     </main>
@@ -1374,7 +1431,7 @@
             <label class="btn btn-secondary file-label" for="batchFileInput">+ Adicionar Arquivos</label>
             <input type="file" id="batchFileInput" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
             <button class="btn btn-secondary" id="batchBtnYoutube" title="Baixar áudio do YouTube e escolher o formato">▶ YouTube Áudio</button>
-            <button class="btn btn-secondary" id="batchBtnExtractVideo" type="button" title="Separar e salvar apenas o áudio de um arquivo de vídeo">Extrair Vídeo</button>
+            <button class="btn btn-secondary" id="batchBtnExtractVideo" type="button" title="Separar e salvar apenas o áudio de um arquivo de vídeo">Extrair Áudio de Vídeo</button>
             <button class="btn btn-secondary" id="btnBatchSortAZ" title="Ordenar arquivos em ordem alfabética" disabled>Ordenar A-Z</button>
             <button class="btn btn-secondary" id="btnBatchSendPlayer" title="Enviar convertidos ou selecionados para o Player (sem tocar)" disabled>Enviar p/ Player</button>
             <button class="btn btn-secondary" id="btnBatchCreatePlaylist" title="Criar nova lista no Player com convertidos ou selecionados" disabled>Criar Playlist</button>
@@ -1782,10 +1839,6 @@
               <span class="swatch-dot swatch-puremix"></span>
               <span class="swatch-meta"><strong>PureMix Studio</strong><span>Rack mate 4 bandas</span></span>
             </button>
-            <button class="theme-swatch-btn" type="button" data-theme-pick="prism" aria-pressed="false">
-              <span class="swatch-dot swatch-prism"></span>
-              <span class="swatch-meta"><strong>Prism Light</strong><span>Glass lavanda claro</span></span>
-            </button>
           </div>
         </div>
       </div>
@@ -1856,7 +1909,6 @@
         <button class="drawer-theme-btn" type="button" data-theme-pick="astral">Astral Neon</button>
         <button class="drawer-theme-btn" type="button" data-theme-pick="soundwave">SoundWave</button>
         <button class="drawer-theme-btn" type="button" data-theme-pick="puremix">PureMix</button>
-        <button class="drawer-theme-btn" type="button" data-theme-pick="prism">Prism Light</button>
       </div>
     </div>
 

@@ -98,6 +98,17 @@
     zoomSlider: $('zoomSlider'),
     scrollSlider: $('scrollSlider'),
     selectionInfo: $('selectionInfo'),
+    btnMarkIn: $('btnMarkIn'),
+    btnMarkOut: $('btnMarkOut'),
+    selStartInput: $('selStartInput'),
+    selEndInput: $('selEndInput'),
+    btnSelAll: $('btnSelAll'),
+    btnClearSel: $('btnClearSel'),
+    chkEdAutoSave: $('chkEdAutoSave'),
+    selEdAutoSaveInterval: $('selEdAutoSaveInterval'),
+    btnEdSaveNow: $('btnEdSaveNow'),
+    btnEdDiscardDraft: $('btnEdDiscardDraft'),
+    edAutoSaveStatus: $('edAutoSaveStatus'),
 
     waveformDropZone: $('waveformDropZone'),
     emptyOverlay: $('emptyOverlay'),
@@ -181,7 +192,11 @@
   function getAudioContext() {
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new Ctx();
+      try {
+        audioCtx = new Ctx({ latencyHint: 'playback' });
+      } catch (_) {
+        audioCtx = new Ctx();
+      }
       impulseBuffer = DSP.createImpulseResponse(audioCtx, 1.6, 2.6);
     }
     if (audioCtx.state === 'suspended') {
@@ -323,6 +338,7 @@
     currentBuffer = undoStack.pop();
     playheadSec = Math.min(playheadSec, currentBuffer.duration);
     clearSelection();
+    markEditorDirty();
     updateUIState();
     drawAll();
     showToast('Ação desfeita');
@@ -335,6 +351,7 @@
     currentBuffer = redoStack.pop();
     playheadSec = Math.min(playheadSec, currentBuffer.duration);
     clearSelection();
+    markEditorDirty();
     updateUIState();
     drawAll();
     showToast('Ação refeita');
@@ -357,19 +374,28 @@
   }
 
   function updateSelectionInfo() {
-    if (!currentBuffer || !hasSelection()) {
-      els.selectionInfo.textContent = 'Seleção: Nenhuma';
+    const hasBuf = !!currentBuffer;
+    const hasSel = hasBuf && hasSelection();
+    if (!hasSel) {
+      els.selectionInfo.textContent = hasBuf ? 'Seleção: Nenhuma (arraste na onda ou use [ Início / Fim ])' : 'Seleção: Nenhuma';
+      if (els.selStartInput) els.selStartInput.value = '';
+      if (els.selEndInput) els.selEndInput.value = '';
     } else {
       const [s, e] = getOrderedSelection();
       els.selectionInfo.textContent = `Seleção: ${formatTime(s)} → ${formatTime(e)} (${(e - s).toFixed(2)}s)`;
+      if (els.selStartInput && document.activeElement !== els.selStartInput) {
+        els.selStartInput.value = s.toFixed(2);
+      }
+      if (els.selEndInput && document.activeElement !== els.selEndInput) {
+        els.selEndInput.value = e.toFixed(2);
+      }
     }
-    const hasBuf = !!currentBuffer;
-    const hasSel = hasBuf && hasSelection();
     els.btnCut.disabled = !hasSel;
     els.btnCopy.disabled = !hasSel;
     els.btnDeleteSel.disabled = !hasSel;
     els.btnTrim.disabled = !hasSel;
     els.btnSilence.disabled = !hasSel;
+    if (els.btnClearSel) els.btnClearSel.disabled = !hasSel;
   }
 
   function getVisibleWindow() {
@@ -406,6 +432,18 @@
     els.btnZoomFit.disabled = !hasBuf;
     els.zoomSlider.disabled = !hasBuf;
     els.scrollSlider.disabled = !hasBuf || zoom <= 1.01;
+    if (els.btnMarkIn) els.btnMarkIn.disabled = !hasBuf;
+    if (els.btnMarkOut) els.btnMarkOut.disabled = !hasBuf;
+    if (els.btnSelAll) els.btnSelAll.disabled = !hasBuf;
+    if (els.selStartInput) {
+      els.selStartInput.disabled = !hasBuf;
+      if (hasBuf) els.selStartInput.max = currentBuffer.duration.toFixed(2);
+    }
+    if (els.selEndInput) {
+      els.selEndInput.disabled = !hasBuf;
+      if (hasBuf) els.selEndInput.max = currentBuffer.duration.toFixed(2);
+    }
+    if (els.btnEdSaveNow) els.btnEdSaveNow.disabled = !hasBuf;
 
     if (hasBuf) {
       els.lcdMeta.textContent = `${currentBuffer.sampleRate} Hz • ${currentBuffer.numberOfChannels === 1 ? 'Mono' : 'Estéreo'} • ${currentBuffer.duration.toFixed(2)}s`;
@@ -434,9 +472,15 @@
       els.zoomSlider.value = 1;
       els.scrollSlider.value = 0;
       clearSelection();
+      markEditorDirty();
       updateUIState();
       drawAll();
       showToast(`Carregado: ${file.name}`);
+      if (editorAutoSaveEnabled && currentBuffer.duration <= 900) {
+        setTimeout(() => {
+          if (currentBuffer && editorDirty) saveEditorDraft(true);
+        }, 1500);
+      }
     } catch (err) {
       console.error(err);
       showToast('Erro ao decodificar áudio. Verifique se o formato é suportado pelo navegador.');
@@ -475,6 +519,7 @@
     zoom = 1;
     scrollRatio = 0;
     clearSelection();
+    markEditorDirty();
     updateUIState();
     drawAll();
     showToast('Áudio de demonstração gerado (6.0s Estéreo)');
@@ -603,6 +648,15 @@
     els.lcdTime.textContent = formatTime(playheadSec);
   }
 
+  let lastMeterDrawMs = 0;
+  let meterBufL = null;
+  let meterBufR = null;
+  let rulerCacheKey = '';
+  let rulerFontFamily = '';
+  let waveformCacheCanvas = null;
+  let waveformCacheKey = '';
+  let waveformCacheBufferRef = null;
+
   function tickAnimation() {
     if (!isPlaying || !currentBuffer) return;
 
@@ -616,10 +670,15 @@
     }
 
     playheadSec = Math.min(cur, currentBuffer.duration);
-    els.lcdTime.textContent = formatTime(playheadSec);
-
-    drawAll();
-    drawMeters();
+    if (!document.hidden) {
+      els.lcdTime.textContent = formatTime(playheadSec);
+      drawAll();
+      const now = performance.now();
+      if (now - lastMeterDrawMs >= 33) {
+        lastMeterDrawMs = now;
+        drawMeters();
+      }
+    }
     animFrameId = requestAnimationFrame(tickAnimation);
   }
 
@@ -635,9 +694,14 @@
     ctx.clearRect(0, 0, w, h);
   }
 
-  function getPeakDb(analyser) {
+  function getPeakDb(analyser, which) {
     if (!analyser) return -Infinity;
-    const buf = new Float32Array(analyser.fftSize);
+    let buf = which === 'L' ? meterBufL : meterBufR;
+    if (!buf || buf.length !== analyser.fftSize) {
+      buf = new Float32Array(analyser.fftSize);
+      if (which === 'L') meterBufL = buf;
+      else meterBufR = buf;
+    }
     analyser.getFloatTimeDomainData(buf);
     let peak = 0;
     for (let i = 0; i < buf.length; i++) {
@@ -653,8 +717,8 @@
   }
 
   function drawMeters() {
-    const dbL = getPeakDb(analyserL);
-    const dbR = getPeakDb(analyserR);
+    const dbL = getPeakDb(analyserL, 'L');
+    const dbR = getPeakDb(analyserR, 'R');
     els.vuLeft.style.width = dbToPercent(dbL) + '%';
     els.vuRight.style.width = dbToPercent(dbR) + '%';
 
@@ -694,12 +758,24 @@
 
   function drawRuler() {
     const { w, h, dpr } = resizeCanvasToDisplay(els.rulerCanvas);
+    if (!currentBuffer) {
+      rulerCacheKey = '';
+      els.rulerCanvas.getContext('2d').clearRect(0, 0, w, h);
+      return;
+    }
+
+    const { start, span } = getVisibleWindow();
+    const nextKey = `${w}|${h}|${dpr}|${start.toFixed(4)}|${span.toFixed(4)}`;
+    if (nextKey === rulerCacheKey) return;
+    rulerCacheKey = nextKey;
+
     const ctx = els.rulerCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
-    if (!currentBuffer) return;
+    if (!rulerFontFamily) {
+      rulerFontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    }
 
-    const { start, span } = getVisibleWindow();
     const stepChoices = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60];
     const targetTicks = Math.max(4, Math.floor(w / (95 * dpr)));
     const rawStep = span / targetTicks;
@@ -707,7 +783,7 @@
 
     ctx.strokeStyle = '#33415a';
     ctx.fillStyle = '#8a99b3';
-    ctx.font = `${10 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `${10 * dpr}px ${rulerFontFamily}`;
     ctx.lineWidth = dpr;
 
     const firstTick = Math.ceil(start / step) * step;
@@ -721,14 +797,17 @@
     }
   }
 
-  function drawWaveform() {
-    const { w, h, dpr } = resizeCanvasToDisplay(els.waveformCanvas);
-    const ctx = els.waveformCanvas.getContext('2d');
+  function renderWaveformCache(w, h, dpr, start, end) {
+    if (!waveformCacheCanvas) {
+      waveformCacheCanvas = document.createElement('canvas');
+    }
+    if (waveformCacheCanvas.width !== w || waveformCacheCanvas.height !== h) {
+      waveformCacheCanvas.width = w;
+      waveformCacheCanvas.height = h;
+    }
+    const ctx = waveformCacheCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
-    if (!currentBuffer) return;
-
-    const { start, end, span } = getVisibleWindow();
     const sr = currentBuffer.sampleRate;
     const startSample = Math.floor(start * sr);
     const endSample = Math.min(currentBuffer.length, Math.ceil(end * sr));
@@ -736,22 +815,7 @@
     const numCh = currentBuffer.numberOfChannels;
     const laneH = h / numCh;
 
-    // Selection background
-    if (hasSelection()) {
-      const [s, e] = getOrderedSelection();
-      const x1 = ((s - start) / span) * w;
-      const x2 = ((e - start) / span) * w;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.fillRect(x1, 0, x2 - x1, h);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
-      ctx.lineWidth = dpr;
-      ctx.beginPath();
-      ctx.moveTo(x1, 0); ctx.lineTo(x1, h);
-      ctx.moveTo(x2, 0); ctx.lineTo(x2, h);
-      ctx.stroke();
-    }
-
-    // Draw each channel
+    // Draw each channel once into offscreen cache (pure waveform, zero selection dependency)
     for (let c = 0; c < numCh; c++) {
       const data = currentBuffer.getChannelData(c);
       const midY = laneH * c + laneH / 2;
@@ -765,15 +829,14 @@
       ctx.lineTo(w, midY);
       ctx.stroke();
 
-      // Peak & RMS bars per pixel column
+      // Peak bars per pixel column
       const samplesPerPx = totalVisibleSamples / w;
       ctx.fillStyle = '#0ea5e9';
-      ctx.beginPath();
       for (let px = 0; px < w; px++) {
         const s0 = startSample + Math.floor(px * samplesPerPx);
         const s1 = Math.min(currentBuffer.length, startSample + Math.ceil((px + 1) * samplesPerPx));
         let min = 1, max = -1;
-        const stride = Math.max(1, Math.floor((s1 - s0) / 64));
+        const stride = Math.max(1, Math.floor((s1 - s0) / 48));
         for (let i = s0; i < s1; i += stride) {
           const v = data[i];
           if (v < min) min = v;
@@ -785,8 +848,78 @@
         ctx.fillRect(px, yTop, 1, Math.max(1, yBot - yTop));
       }
     }
+  }
 
-    // Playhead
+  function drawWaveform() {
+    const rect = els.waveformCanvas.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    const { w, h, dpr } = resizeCanvasToDisplay(els.waveformCanvas);
+    const ctx = els.waveformCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+
+    if (!currentBuffer) {
+      waveformCacheKey = '';
+      waveformCacheBufferRef = null;
+      return;
+    }
+
+    const { start, end, span } = getVisibleWindow();
+    const nextKey = `${currentBuffer.length}|${currentBuffer.numberOfChannels}|${w}|${h}|${dpr}|${start.toFixed(4)}|${end.toFixed(4)}`;
+
+    if (waveformCacheBufferRef !== currentBuffer || nextKey !== waveformCacheKey) {
+      waveformCacheBufferRef = currentBuffer;
+      waveformCacheKey = nextKey;
+      renderWaveformCache(w, h, dpr, start, end);
+    }
+
+    // Single fast blit from cached offscreen canvas instead of rescanning millions of samples every frame
+    ctx.drawImage(waveformCacheCanvas, 0, 0);
+
+    // Draw selection overlay + touch-friendly grab handles over cached waveform
+    if (hasSelection()) {
+      const [s, e] = getOrderedSelection();
+      const x1 = ((s - start) / span) * w;
+      const x2 = ((e - start) / span) * w;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.fillRect(x1, 0, Math.max(1, x2 - x1), h);
+
+      const drawHandle = (secPos, color) => {
+        if (secPos < start || secPos > end) return;
+        const hx = ((secPos - start) / span) * w;
+        const hy = h * 0.5;
+        const r = Math.max(8, 9 * dpr);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(2, 2 * dpr);
+        ctx.beginPath();
+        ctx.moveTo(hx, 0);
+        ctx.lineTo(hx, h);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(hx, hy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0d1017';
+        ctx.lineWidth = Math.max(1.5, 1.5 * dpr);
+        ctx.stroke();
+
+        // Subtle grip bars inside handle
+        ctx.strokeStyle = '#0d1017';
+        ctx.lineWidth = Math.max(1, 1.2 * dpr);
+        ctx.beginPath();
+        ctx.moveTo(hx - 2.2 * dpr, hy - 3.5 * dpr);
+        ctx.lineTo(hx - 2.2 * dpr, hy + 3.5 * dpr);
+        ctx.moveTo(hx + 2.2 * dpr, hy - 3.5 * dpr);
+        ctx.lineTo(hx + 2.2 * dpr, hy + 3.5 * dpr);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawHandle(s, '#38bdf8');
+      drawHandle(e, '#38bdf8');
+    }
+
+    // Draw live playhead over cached waveform
     if (playheadSec >= start && playheadSec <= end) {
       const px = ((playheadSec - start) / span) * w;
       ctx.strokeStyle = '#f59e0b';
@@ -806,45 +939,160 @@
     }
   }
 
-  // --- Mouse Interaction on Waveform ---
+  // --- Unified Pointer (Mouse + Touch + Stylus) Interaction on Waveform ---
+  let dragMode = 'new'; // 'new' | 'start' | 'end'
+  let dragStartClientX = 0;
+  let activePointerId = null;
+
   function xToSec(clientX) {
     const rect = els.waveformCanvas.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     const { start, span } = getVisibleWindow();
     return Math.max(0, Math.min(currentBuffer.duration, start + ratio * span));
   }
 
-  els.waveformCanvas.addEventListener('mousedown', (e) => {
-    if (!currentBuffer || e.button !== 0) return;
+  function secToClientX(sec) {
+    const rect = els.waveformCanvas.getBoundingClientRect();
+    const { start, span } = getVisibleWindow();
+    return rect.left + ((sec - start) / span) * rect.width;
+  }
+
+  els.waveformCanvas.addEventListener('pointerdown', (e) => {
+    if (!currentBuffer) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (activePointerId !== null) return;
+    activePointerId = e.pointerId;
+    try { els.waveformCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+
     isDragging = true;
+    dragStartClientX = e.clientX;
+    const hitTol = e.pointerType === 'touch' ? 28 : 14;
+
+    if (hasSelection()) {
+      const [s, en] = getOrderedSelection();
+      const xStart = secToClientX(s);
+      const xEnd = secToClientX(en);
+      if (Math.abs(e.clientX - xStart) <= hitTol) {
+        dragMode = 'start';
+        selStartSec = s;
+        selEndSec = en;
+        drawAll();
+        return;
+      }
+      if (Math.abs(e.clientX - xEnd) <= hitTol) {
+        dragMode = 'end';
+        selStartSec = s;
+        selEndSec = en;
+        drawAll();
+        return;
+      }
+    }
+
+    dragMode = 'new';
     dragAnchorSec = xToSec(e.clientX);
-    selStartSec = dragAnchorSec;
-    selEndSec = dragAnchorSec;
     playheadSec = dragAnchorSec;
     updateUIState();
     drawAll();
   });
 
-  window.addEventListener('mousemove', (e) => {
-    if (!isDragging || !currentBuffer) return;
-    selEndSec = xToSec(e.clientX);
+  els.waveformCanvas.addEventListener('pointermove', (e) => {
+    if (!isDragging || !currentBuffer || e.pointerId !== activePointerId) return;
+    const curSec = xToSec(e.clientX);
+    if (dragMode === 'start') {
+      selStartSec = curSec;
+    } else if (dragMode === 'end') {
+      selEndSec = curSec;
+    } else {
+      if (Math.abs(e.clientX - dragStartClientX) < 6) {
+        playheadSec = curSec;
+        drawAll();
+        return;
+      }
+      selStartSec = dragAnchorSec;
+      selEndSec = curSec;
+    }
     updateSelectionInfo();
     drawAll();
   });
 
-  window.addEventListener('mouseup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    if (!hasSelection()) {
-      clearSelection();
+  const finishPointerDrag = (e) => {
+    if (!isDragging || (e && activePointerId !== null && e.pointerId !== activePointerId)) return;
+    if (e && activePointerId !== null) {
+      try { els.waveformCanvas.releasePointerCapture(activePointerId); } catch (_) {}
     }
+    isDragging = false;
+    activePointerId = null;
+    if (dragMode === 'new' && Math.abs((e ? e.clientX : dragStartClientX) - dragStartClientX) < 6) {
+      // Single tap moves playhead cleanly without leaving a tiny accidental selection
+      clearSelection();
+    } else if (!hasSelection()) {
+      clearSelection();
+    } else {
+      const [s, en] = getOrderedSelection();
+      selStartSec = s;
+      selEndSec = en;
+      if (dragMode === 'new') playheadSec = s;
+    }
+    dragMode = 'new';
     if (isPlaying) {
       stopSourceOnly();
       startPlayback();
     }
     updateSelectionInfo();
     drawAll();
+  };
+
+  els.waveformCanvas.addEventListener('pointerup', finishPointerDrag);
+  els.waveformCanvas.addEventListener('pointercancel', finishPointerDrag);
+
+  // Touch-friendly Selection Buttons & Numeric Inputs
+  els.btnMarkIn?.addEventListener('click', () => {
+    if (!currentBuffer) return;
+    const t = Math.max(0, Math.min(currentBuffer.duration, playheadSec));
+    selStartSec = t;
+    if (selEndSec === null || selEndSec <= t) selEndSec = currentBuffer.duration;
+    updateSelectionInfo();
+    drawAll();
+    showToast(`Início marcado em ${formatTime(t)}`);
   });
+
+  els.btnMarkOut?.addEventListener('click', () => {
+    if (!currentBuffer) return;
+    const t = Math.max(0, Math.min(currentBuffer.duration, playheadSec));
+    selEndSec = t;
+    if (selStartSec === null || selStartSec >= t) selStartSec = 0;
+    updateSelectionInfo();
+    drawAll();
+    showToast(`Fim marcado em ${formatTime(t)}`);
+  });
+
+  els.btnSelAll?.addEventListener('click', () => {
+    if (!currentBuffer) return;
+    selStartSec = 0;
+    selEndSec = currentBuffer.duration;
+    updateSelectionInfo();
+    drawAll();
+  });
+
+  els.btnClearSel?.addEventListener('click', () => {
+    clearSelection();
+    drawAll();
+  });
+
+  const applyManualSelInputs = () => {
+    if (!currentBuffer) return;
+    const sRaw = parseFloat(els.selStartInput?.value);
+    const eRaw = parseFloat(els.selEndInput?.value);
+    if (!Number.isFinite(sRaw) && !Number.isFinite(eRaw)) return;
+    const s = Number.isFinite(sRaw) ? Math.max(0, Math.min(currentBuffer.duration, sRaw)) : 0;
+    const en = Number.isFinite(eRaw) ? Math.max(0, Math.min(currentBuffer.duration, eRaw)) : currentBuffer.duration;
+    selStartSec = Math.min(s, en);
+    selEndSec = Math.max(s, en);
+    updateSelectionInfo();
+    drawAll();
+  };
+  els.selStartInput?.addEventListener('change', applyManualSelInputs);
+  els.selEndInput?.addEventListener('change', applyManualSelInputs);
 
   els.waveformCanvas.addEventListener('dblclick', () => {
     if (!currentBuffer) return;
@@ -880,6 +1128,7 @@
     currentBuffer = fn(getAudioContext(), currentBuffer);
     playheadSec = Math.min(playheadSec, currentBuffer.duration);
     clearSelection();
+    markEditorDirty();
     updateUIState();
     drawAll();
     if (label) showToast(label);
@@ -975,6 +1224,7 @@
       resetFxControls();
       playheadSec = 0;
       clearSelection();
+      markEditorDirty();
       updateUIState();
       drawAll();
       showToast('Efeitos aplicados ao áudio!');
@@ -1015,6 +1265,7 @@
         redoStack = [];
         playheadSec = 0;
         clearSelection();
+        markEditorDirty();
         updateUIState();
         drawAll();
         showToast('Gravação concluída!');
@@ -1316,8 +1567,246 @@
     showToast('Conversão em lote finalizada!');
   }
 
+  // --- Editor Auto-Save & Session Restore (IndexedDB: Web, Windows, Android) ---
+  const ED_DB_NAME = 'sonicforge_editor_autosave_v1';
+  const ED_DB_VER = 1;
+  const ED_PREFS_KEY = 'sonicforge_editor_autosave_prefs_v1';
+  const ACTIVE_MODE_KEY = 'sonicforge_active_mode_v1';
+  let edDbInstance = null;
+  let editorDirty = false;
+  let isAutoSaving = false;
+  let editorAutoSaveEnabled = true;
+  let editorAutoSaveIntervalSec = 60;
+  let editorAutoSaveTimer = null;
+
+  function loadAutoSavePrefs() {
+    try {
+      const raw = localStorage.getItem(ED_PREFS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p.enabled === 'boolean') editorAutoSaveEnabled = p.enabled;
+        if ([15, 30, 60, 120, 300].includes(Number(p.intervalSec))) {
+          editorAutoSaveIntervalSec = Number(p.intervalSec);
+        }
+      }
+    } catch (_) {}
+    if (els.chkEdAutoSave) els.chkEdAutoSave.checked = editorAutoSaveEnabled;
+    if (els.selEdAutoSaveInterval) els.selEdAutoSaveInterval.value = String(editorAutoSaveIntervalSec);
+  }
+
+  function saveAutoSavePrefs() {
+    try {
+      localStorage.setItem(ED_PREFS_KEY, JSON.stringify({
+        enabled: editorAutoSaveEnabled,
+        intervalSec: editorAutoSaveIntervalSec
+      }));
+    } catch (_) {}
+  }
+
+  function openEditorDraftDB() {
+    if (edDbInstance) return Promise.resolve(edDbInstance);
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(ED_DB_NAME, ED_DB_VER);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('draft')) {
+            db.createObjectStore('draft');
+          }
+        };
+        req.onsuccess = (e) => {
+          edDbInstance = e.target.result;
+          resolve(edDbInstance);
+        };
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function setAutoSaveStatus(text, hasDraft) {
+    if (els.edAutoSaveStatus) els.edAutoSaveStatus.textContent = text;
+    if (els.btnEdDiscardDraft && typeof hasDraft === 'boolean') {
+      els.btnEdDiscardDraft.classList.toggle('hidden', !hasDraft);
+    }
+  }
+
+  function markEditorDirty() {
+    editorDirty = true;
+    if (currentBuffer) {
+      setAutoSaveStatus('Alterações pendentes...', undefined);
+    }
+  }
+
+  async function saveEditorDraft(silent = false) {
+    if (!currentBuffer || isAutoSaving) return false;
+    isAutoSaving = true;
+    try {
+      const db = await openEditorDraftDB();
+      if (!db) {
+        if (!silent) showToast('Armazenamento local indisponível.');
+        return false;
+      }
+      if (!window.AudioEncoders || typeof window.AudioEncoders.encodeWAV !== 'function') {
+        return false;
+      }
+      setAutoSaveStatus('Salvando backup...', undefined);
+      const wavBlob = window.AudioEncoders.encodeWAV(currentBuffer, 16);
+      const savedAt = Date.now();
+      const record = {
+        fileName: fileName || 'sem_titulo',
+        wavBlob,
+        sampleRate: currentBuffer.sampleRate,
+        numberOfChannels: currentBuffer.numberOfChannels,
+        duration: currentBuffer.duration,
+        selStartSec,
+        selEndSec,
+        playheadSec,
+        zoom,
+        scrollRatio,
+        savedAt
+      };
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('draft', 'readwrite');
+        tx.objectStore('draft').put(record, 'current');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      editorDirty = false;
+      const hm = new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setAutoSaveStatus(`Backup salvo • ${hm}`, true);
+      if (!silent) showToast(`Cópia de segurança salva (${hm})`);
+      return true;
+    } catch (err) {
+      console.error('Erro no auto-save do editor:', err);
+      setAutoSaveStatus('Falha ao salvar backup', undefined);
+      if (!silent) showToast('Não foi possível salvar o backup (memória/armazenamento insuficiente).');
+      return false;
+    } finally {
+      isAutoSaving = false;
+    }
+  }
+
+  async function discardEditorDraft() {
+    try {
+      const db = await openEditorDraftDB();
+      if (!db) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction('draft', 'readwrite');
+        tx.objectStore('draft').delete('current');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+      editorDirty = false;
+      setAutoSaveStatus('Sem backup', false);
+      showToast('Backup de restauração descartado.');
+    } catch (_) {}
+  }
+
+  async function restoreEditorSession() {
+    let savedMode = '';
+    try { savedMode = localStorage.getItem(ACTIVE_MODE_KEY) || ''; } catch (_) {}
+
+    const db = await openEditorDraftDB();
+    let draft = null;
+    if (db) {
+      draft = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction('draft', 'readonly');
+          const req = tx.objectStore('draft').get('current');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    if (draft && draft.wavBlob) {
+      try {
+        const ctx = getAudioContext();
+        const arr = await draft.wavBlob.arrayBuffer();
+        currentBuffer = await ctx.decodeAudioData(arr);
+        fileName = draft.fileName || 'edicao_restaurada';
+        undoStack = [];
+        redoStack = [];
+        playheadSec = Math.min(Number(draft.playheadSec) || 0, currentBuffer.duration);
+        selStartSec = (typeof draft.selStartSec === 'number') ? Math.max(0, Math.min(currentBuffer.duration, draft.selStartSec)) : null;
+        selEndSec = (typeof draft.selEndSec === 'number') ? Math.max(0, Math.min(currentBuffer.duration, draft.selEndSec)) : null;
+        zoom = Math.max(1, Math.min(40, Number(draft.zoom) || 1));
+        scrollRatio = Math.max(0, Math.min(1, Number(draft.scrollRatio) || 0));
+        els.zoomSlider.value = zoom;
+        els.scrollSlider.value = scrollRatio;
+        editorDirty = false;
+        const hm = draft.savedAt ? new Date(draft.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        setAutoSaveStatus(hm ? `Restaurado • ${hm}` : 'Backup restaurado', true);
+        updateUIState();
+        if (savedMode === 'editor' || savedMode === '') {
+          switchMode('editor');
+        }
+        drawAll();
+        showToast(`Edição restaurada: ${fileName}`);
+        return;
+      } catch (err) {
+        console.error('Erro ao restaurar backup do editor:', err);
+      }
+    }
+
+    setAutoSaveStatus('Sem backup', false);
+    if (savedMode === 'editor' || savedMode === 'converter' || savedMode === 'player') {
+      switchMode(savedMode);
+    }
+  }
+
+  function restartAutoSaveTimer() {
+    if (editorAutoSaveTimer) {
+      clearInterval(editorAutoSaveTimer);
+      editorAutoSaveTimer = null;
+    }
+    if (!editorAutoSaveEnabled) return;
+    editorAutoSaveTimer = setInterval(() => {
+      if (currentBuffer && editorDirty && currentBuffer.duration <= 900) {
+        saveEditorDraft(true);
+      }
+    }, editorAutoSaveIntervalSec * 1000);
+  }
+
+  els.chkEdAutoSave?.addEventListener('change', () => {
+    editorAutoSaveEnabled = !!els.chkEdAutoSave.checked;
+    saveAutoSavePrefs();
+    restartAutoSaveTimer();
+    showToast(editorAutoSaveEnabled ? `Auto-save ativado (${editorAutoSaveIntervalSec}s)` : 'Auto-save desativado');
+  });
+
+  els.selEdAutoSaveInterval?.addEventListener('change', () => {
+    const val = Number(els.selEdAutoSaveInterval.value);
+    if ([15, 30, 60, 120, 300].includes(val)) {
+      editorAutoSaveIntervalSec = val;
+      saveAutoSavePrefs();
+      restartAutoSaveTimer();
+      showToast(`Auto-save definido para a cada ${val >= 60 ? (val / 60) + ' min' : val + 's'}`);
+    }
+  });
+
+  els.btnEdSaveNow?.addEventListener('click', () => saveEditorDraft(false));
+  els.btnEdDiscardDraft?.addEventListener('click', discardEditorDraft);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && editorAutoSaveEnabled && currentBuffer && editorDirty) {
+      saveEditorDraft(true);
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (editorAutoSaveEnabled && currentBuffer && editorDirty) {
+      saveEditorDraft(true);
+    }
+  });
+
   // --- Event Bindings ---
   function switchMode(mode) {
+    try { localStorage.setItem(ACTIVE_MODE_KEY, mode); } catch (_) {}
     els.tabEditor.classList.toggle('active', mode === 'editor');
     els.tabPlayer.classList.toggle('active', mode === 'player');
     els.tabConverter.classList.toggle('active', mode === 'converter');
@@ -1592,7 +2081,43 @@
 
   window.addEventListener('resize', drawAll);
 
+  // --- Accordions ("efeito sanfona") for Editor Rack, Modules & Metadata ---
+  function initEditorAccordions() {
+    const isMobile = window.matchMedia('(max-width: 960px)').matches;
+    const triggers = document.querySelectorAll('.ed-acc-trigger[data-acc-target]');
+    triggers.forEach((trigger) => {
+      const targetId = trigger.getAttribute('data-acc-target');
+      const body = targetId ? document.getElementById(targetId) : null;
+      if (!body) return;
+
+      const setOpen = (open) => {
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        body.classList.toggle('is-collapsed', !open);
+      };
+
+      // Collapsed by default on smartphones, expanded on desktop
+      setOpen(!isMobile);
+
+      const toggle = (e) => {
+        if (e.target.closest('input, label.toggle-pill, select, button')) return;
+        const currentlyOpen = trigger.getAttribute('aria-expanded') === 'true';
+        setOpen(!currentlyOpen);
+      };
+
+      trigger.addEventListener('click', toggle);
+      trigger.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggle(e);
+        }
+      });
+    });
+  }
+
   // Initialize
+  initEditorAccordions();
+  loadAutoSavePrefs();
+  restartAutoSaveTimer();
   updateFxLabels();
   updateUIState();
   if (window.MusicPlayer) {
@@ -1609,6 +2134,7 @@
       }
     });
   }
+  restoreEditorSession();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }

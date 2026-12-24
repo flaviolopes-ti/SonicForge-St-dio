@@ -41,6 +41,11 @@ html, body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
 }
 
 /* Topbar */
@@ -392,6 +397,87 @@ html, body {
   height: 100%;
   display: block;
   cursor: crosshair;
+  touch-action: none;
+}
+
+.ed-lbl-short {
+  display: none;
+}
+
+.ed-sel-autosave-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.ed-sel-controls,
+.ed-autosave-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.ed-sel-inputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.ed-sel-inputs input[type="number"] {
+  width: 58px;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 2px;
+  outline: none;
+}
+
+.ed-sel-sep,
+.ed-sel-unit {
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+
+.ed-as-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-main);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ed-as-select {
+  background: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ed-as-status {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.ed-as-discard {
+  color: var(--amber);
 }
 
 .empty-overlay {
