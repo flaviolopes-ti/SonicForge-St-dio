@@ -1332,10 +1332,14 @@ html, body {
   .topbar #btnUndo,
   .topbar #btnRedo,
   .topbar #btnOpenExport,
-  .topbar #btnOpenDonate,
   .topbar .theme-select-wrap,
   .topbar .pwa-device-pill {
     display: none !important;
+  }
+  .topbar #btnOpenDonate {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
   }
   .topbar .brand {
     gap: 7px;

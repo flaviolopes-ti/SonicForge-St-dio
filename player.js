@@ -685,13 +685,19 @@ window.MusicPlayer = (function () {
     draw();
   }
 
+  let visResumeTimer = null;
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      if (visResumeTimer) {
+        clearTimeout(visResumeTimer);
+        visResumeTimer = null;
+      }
       if (visAnimId) {
         cancelAnimationFrame(visAnimId);
         visAnimId = null;
       }
-      // Keep AudioContext running while music plays so lock/unlock stays seamless
+      // Keep AudioContext running while music plays so lock/unlock/app-switch stays seamless
       if (playerCtx && playerCtx.state === 'suspended' && ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused))) {
         playerCtx.resume().catch(() => {});
       }
@@ -699,7 +705,14 @@ window.MusicPlayer = (function () {
       if (playerCtx && (playerCtx.state === 'suspended' || playerCtx.state === 'interrupted')) {
         playerCtx.resume().catch(() => {});
       }
-      startVisualizer();
+      // Defer visualizer restart slightly so unlock/app-switch GPU work never steals CPU from audio
+      if (visResumeTimer) clearTimeout(visResumeTimer);
+      visResumeTimer = setTimeout(() => {
+        visResumeTimer = null;
+        if (!document.hidden && ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused))) {
+          startVisualizer();
+        }
+      }, 300);
     }
   });
 

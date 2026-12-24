@@ -1933,6 +1933,10 @@
 
   // Donate / Pix modal events
   els.btnOpenDonate.addEventListener('click', () => els.donateModal.classList.remove('hidden'));
+  $('btnDrawerDonate')?.addEventListener('click', () => {
+    $('btnCloseDrawer')?.click();
+    els.donateModal.classList.remove('hidden');
+  });
   els.btnCloseDonate.addEventListener('click', () => els.donateModal.classList.add('hidden'));
   els.btnCloseDonateFooter.addEventListener('click', () => els.donateModal.classList.add('hidden'));
   els.donateModal.addEventListener('click', (e) => {
