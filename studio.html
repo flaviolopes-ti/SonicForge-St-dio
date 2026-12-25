@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; connect-src 'self' blob: https://api.web3forms.com; object-src 'none'; base-uri 'self';">
   <meta name="theme-color" content="#111116">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -23,6 +23,9 @@
   <script defer src="studio-tools.js"></script>
   <script defer src="pwa-device.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="onboarding.js"></script>
+  <script defer src="feedback.js"></script>
+  <script defer src="error-tracker.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -74,8 +77,8 @@
             <span id="btnInstallPwaLabel">Instalar</span>
           </button>
         </div>
-        <button class="btn btn-donate" id="btnOpenDonate" title="Apoie o desenvolvedor Flávio Lopes (Bragança) via Pix">
-          <span class="ed-lbl-full">♥ Apoiar (Pix)</span><span class="ed-lbl-short">♥ Pix</span>
+        <button class="btn btn-donate" id="btnOpenDonate" title="Apoie o desenvolvedor Flávio Lopes (Bragança)">
+          ♥ Apoiar
         </button>
       </div>
     </header>
@@ -1919,11 +1922,136 @@
     </div>
 
     <div class="drawer-section">
+      <button class="btn btn-secondary" id="btnDrawerTour" type="button" style="width:100%;margin-bottom:8px;">? Modo Orientador (Guia)</button>
+      <button class="btn btn-secondary" id="btnDrawerFeedback" type="button" style="width:100%;margin-bottom:8px;">💬 Sugestões / Reportar Bug</button>
+      <button class="btn btn-secondary" id="btnDrawerErrors" type="button" style="width:100%;margin-bottom:8px;">📋 Códigos de Erro</button>
+      <button class="btn btn-secondary" id="btnDrawerLegal" type="button" style="width:100%;margin-bottom:8px;">🔒 Privacidade e Termos</button>
       <button class="btn btn-secondary" id="btnDrawerClearCache" type="button" style="width:100%;margin-bottom:8px;">🧹 Limpar Cache de Reprodução</button>
-      <button class="btn btn-donate" id="btnDrawerDonate" type="button" style="width:100%;margin-bottom:8px;">♥ Apoiar o Desenvolvedor (Pix)</button>
+      <button class="btn btn-donate" id="btnDrawerDonate" type="button" style="width:100%;margin-bottom:8px;">♥ Apoiar</button>
       <button class="btn btn-primary" id="btnDrawerInstallPwa" type="button" style="width:100%">Instalar / Info do Dispositivo</button>
     </div>
   </aside>
+
+  <!-- Feedback & Bug Report Modal (Web3Forms) -->
+  <div class="modal-backdrop hidden" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="feedbackTitle">Sugestões / Reportar Bug</h2>
+        <button class="icon-btn-sm" id="btnCloseFeedback" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="feedbackForm">
+        <div class="modal-body">
+          <div class="fb-env-badge" id="fbEnvInfo">Versão 3.1</div>
+          <div class="form-group">
+            <label for="fbType">Tipo de envio</label>
+            <select id="fbType">
+              <option value="Sugestão de melhoria" selected>Sugestão de melhoria</option>
+              <option value="Reportar bug / erro">Reportar bug / erro</option>
+            </select>
+          </div>
+          <div class="extra-grid">
+            <div class="form-group">
+              <label for="fbName">Seu nome (opcional)</label>
+              <input type="text" id="fbName" maxlength="80" placeholder="Como podemos te chamar">
+            </div>
+            <div class="form-group">
+              <label for="fbEmail">Seu e-mail (opcional)</label>
+              <input type="email" id="fbEmail" maxlength="120" placeholder="Para retorno">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fbMessage">Descrição</label>
+            <textarea id="fbMessage" class="fb-textarea" rows="4" maxlength="2000" required placeholder="Conte sua ideia de melhoria ou descreva o problema (em qual tela aconteceu, o que você fez, etc.)."></textarea>
+          </div>
+          <div class="fb-status" id="fbStatus" role="status" aria-live="polite"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btnCancelFeedback" type="button">Fechar</button>
+          <button class="btn btn-primary" id="btnSendFeedback" type="submit">Enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Error Catalog Modal -->
+  <div class="modal-backdrop hidden" id="errorCatalogModal" role="dialog" aria-modal="true" aria-labelledby="errorCatalogTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="errorCatalogTitle">Relação de Códigos de Erro</h2>
+        <button class="icon-btn-sm" id="btnCloseErrorCatalog" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body err-cat-scroll">
+        <div id="errRecentWrap" class="hidden">
+          <div class="err-section-title">Erros recentes nesta sessão</div>
+          <div id="errRecentList" class="err-cat-list"></div>
+        </div>
+        <div class="err-section-title">Catálogo de códigos</div>
+        <div id="errCatalogList" class="err-cat-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCloseErrorCatalogFooter" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy & Terms of Use Modal -->
+  <div class="modal-backdrop hidden" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="legalTitle">Privacidade e Termos de Uso</h2>
+        <button class="icon-btn-sm" id="btnCloseLegal" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body legal-scroll">
+        <div class="legal-tabs">
+          <button class="mode-pill active" type="button" data-legal-tab="privacy">Política de Privacidade</button>
+          <button class="mode-pill" type="button" data-legal-tab="terms">Termos de Uso</button>
+        </div>
+
+        <div id="legalPrivacyPane" class="legal-pane">
+          <p class="legal-updated"><strong>SonicForge PRO 3.1</strong> — Desenvolvido por Flávio Lopes (Bragança). Última atualização: dezembro de 2026.</p>
+          <h3>1. Processamento 100% local</h3>
+          <p>A reprodução, edição, aplicação de efeitos (DSP) e conversão de áudio acontecem diretamente no seu dispositivo. Seus arquivos de áudio <strong>não</strong> são enviados para servidores externos.</p>
+          <h3>2. Dados armazenados localmente no seu dispositivo</h3>
+          <ul>
+            <li><strong>Preferências (`localStorage`):</strong> tema visual, modo de sincronização, aba ativa, configurações de salvamento automático e status do modo orientador.</li>
+            <li><strong>Playlists e backups (`IndexedDB`):</strong> metadados das playlists (nome, duração e referência/caminho do arquivo), handles de pasta (quando suportado pelo navegador), arquivos legados de até 30 MB quando não há referência persistente e backup opcional de edição em andamento no Editor (WAV 16-bit, automático até 15 min).</li>
+            <li><strong>Cache temporário no Android:</strong> ao ler ou editar áudios de pastas escaneadas no APK, cópias temporárias ficam em cache interno com limpeza automática (limite de 150 MB, mantendo ao menos as 2 faixas mais recentes). Você pode limpar manualmente pelo menu.</li>
+          </ul>
+          <h3>3. Permissões do dispositivo</h3>
+          <ul>
+            <li><strong>Arquivos de áudio / pastas:</strong> usadas somente para listar, reproduzir, editar e converter os arquivos que você escolhe.</li>
+            <li><strong>Microfone:</strong> solicitado somente quando você inicia uma gravação no Editor de Áudio.</li>
+            <li><strong>Notificações / execução em segundo plano (Android):</strong> usadas exclusivamente para manter o player tocando com fluidez com a tela bloqueada ou ao trocar de aplicativo.</li>
+          </ul>
+          <h3>4. Comunicações externas (somente por ação sua)</h3>
+          <ul>
+            <li><strong>Sugestões / Reportar Bug (Web3Forms):</strong> nada é enviado automaticamente. Ao clicar em <em>Enviar</em>, o texto digitado, tipo do envio, nome/e-mail opcionais, versão do app, plataforma, resolução da tela e data/hora são encaminhados via <code>https://api.web3forms.com/submit</code> para o e-mail do desenvolvedor.</li>
+            <li><strong>Baixar Áudio do YouTube (apenas Windows Desktop):</strong> ocorre somente quando você cola um link e clica em <em>Baixar Áudio</em>. O app baixa o motor <code>yt-dlp</code> oficial do GitHub (na primeira vez ou em atualizações) e salva o áudio diretamente no seu computador.</li>
+          </ul>
+          <h3>5. Rastreamento e publicidade</h3>
+          <p>O SonicForge PRO não exige conta/login, não exibe anúncios e não utiliza SDKs de rastreamento ou analytics de terceiros.</p>
+        </div>
+
+        <div id="legalTermsPane" class="legal-pane hidden">
+          <p class="legal-updated"><strong>SonicForge PRO 3.1</strong> — Licença MIT • Desenvolvido por Flávio Lopes (Bragança).</p>
+          <h3>1. Uso gratuito</h3>
+          <p>O aplicativo é gratuito para uso pessoal ou profissional nas versões Web/PWA, Windows Desktop e Android APK. Eventuais apoios voluntários (opção <em>Apoiar</em>) são livres e não condicionam recursos exclusivos.</p>
+          <h3>2. Disponibilidade e garantias</h3>
+          <p>O software é fornecido <em>"como está"</em> (as is), sem garantia expressa ou implícita de funcionamento ininterrupto ou compatibilidade absoluta com todos os formatos de arquivo, navegadores ou dispositivos.</p>
+          <h3>3. Responsabilidade do usuário</h3>
+          <ul>
+            <li>Você é inteiramente responsável pelos arquivos de áudio, vídeo e links que abrir, editar, converter ou baixar (incluindo o respeito a direitos autorais ao usar o download do YouTube no Windows).</li>
+            <li>Embora o Editor possua salvamento automático local, recomendamos sempre exportar cópias finais dos seus projetos importantes.</li>
+          </ul>
+          <h3>4. Atualizações</h3>
+          <p>As versões Web/PWA, Windows e Android podem receber correções e melhorias a qualquer momento. Relatos enviados pelo formulário <em>Sugestões / Reportar Bug</em> são usados exclusivamente para melhorar o aplicativo.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCloseLegalFooter" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Notification -->
   <div class="toast hidden" id="toast"></div>

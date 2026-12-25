@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonicforge-pro-v3.2.5';
+const CACHE_NAME = 'sonicforge-pro-v3.2.7';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,9 @@ const ASSETS = [
   './master-rack.js',
   './studio-tools.js',
   './pwa-device.js',
+  './onboarding.js',
+  './feedback.js',
+  './error-tracker.js',
   './app.js',
   './manifest.json',
   './manifest-windows.json',

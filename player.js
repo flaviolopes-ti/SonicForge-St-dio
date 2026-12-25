@@ -686,9 +686,107 @@ window.MusicPlayer = (function () {
   }
 
   let visResumeTimer = null;
+  let nativePlaybackActive = false;
+  let nativeIsPlaying = false;
+  let nativePosSec = 0;
+  let nativeDurSec = 0;
+  let nativePollTimer = null;
+  let nativeListenerRegistered = false;
+
+  function canUseNativeAndroid(track) {
+    const p = getAndroidFolderPlugin();
+    return !!(p && typeof p.nativePlay === 'function' && track && track.androidUri && playerMode === 'simple');
+  }
+
+  function updateNativeSeekUI(posSec, durSec) {
+    nativePosSec = Math.max(0, posSec || 0);
+    if (durSec > 0) nativeDurSec = durSec;
+    const d = nativeDurSec || (deckATrack ? deckATrack.duration : 0) || 0;
+    const seek = $('playerSeek');
+    if (seek && d > 0) {
+      seek.max = d;
+      seek.value = Math.min(d, nativePosSec);
+      seek.disabled = false;
+    }
+    if ($('playerCurTime')) $('playerCurTime').textContent = formatMMSS(nativePosSec);
+    if ($('playerTotTime') && d > 0) $('playerTotTime').textContent = formatMMSS(d);
+  }
+
+  function stopNativePoll() {
+    if (nativePollTimer) {
+      clearInterval(nativePollTimer);
+      nativePollTimer = null;
+    }
+  }
+
+  function startNativePoll() {
+    stopNativePoll();
+    if (document.hidden || !nativePlaybackActive) return;
+    nativePollTimer = setInterval(() => {
+      if (document.hidden || !nativePlaybackActive) {
+        stopNativePoll();
+        return;
+      }
+      const p = getAndroidFolderPlugin();
+      if (!p || typeof p.nativeGetState !== 'function') return;
+      p.nativeGetState().then((st) => {
+        if (!nativePlaybackActive || !st) return;
+        nativeIsPlaying = !!st.playing;
+        updatePlayPauseIcons(nativeIsPlaying);
+        updateNativeSeekUI((st.positionMs || 0) / 1000, (st.durationMs || 0) / 1000);
+      }).catch(() => {});
+    }, 500);
+  }
+
+  function ensureNativeEventListener() {
+    if (nativeListenerRegistered) return;
+    const p = getAndroidFolderPlugin();
+    if (!p || typeof p.addListener !== 'function') return;
+    nativeListenerRegistered = true;
+    p.addListener('nativeAudioEvent', (ev) => {
+      if (!ev || !nativePlaybackActive) return;
+      if (ev.type === 'play') {
+        nativeIsPlaying = true;
+        updatePlayPauseIcons(true);
+        updateNativeSeekUI((ev.positionMs || 0) / 1000, (ev.durationMs || 0) / 1000);
+        if (!document.hidden) startNativePoll();
+      } else if (ev.type === 'pause') {
+        nativeIsPlaying = false;
+        updatePlayPauseIcons(false);
+        stopNativePoll();
+      } else if (ev.type === 'ended') {
+        nativeIsPlaying = false;
+        stopNativePoll();
+        handleTrackEnded();
+      } else if (ev.type === 'next') {
+        playNext(false);
+      } else if (ev.type === 'prev') {
+        playPrev();
+      } else if (ev.type === 'time') {
+        updateNativeSeekUI((ev.positionMs || 0) / 1000, (ev.durationMs || 0) / 1000);
+      } else if (ev.type === 'error') {
+        nativeIsPlaying = false;
+        stopNativePoll();
+        updatePlayPauseIcons(false);
+        notify('Não foi possível reproduzir esta faixa nativamente.');
+      }
+    });
+  }
+
+  function stopNativeIfActive() {
+    if (!nativePlaybackActive) return;
+    nativePlaybackActive = false;
+    nativeIsPlaying = false;
+    stopNativePoll();
+    const p = getAndroidFolderPlugin();
+    if (p && typeof p.nativeStop === 'function') {
+      p.nativeStop().catch(() => {});
+    }
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      stopNativePoll();
       if (visResumeTimer) {
         clearTimeout(visResumeTimer);
         visResumeTimer = null;
@@ -697,10 +795,12 @@ window.MusicPlayer = (function () {
         cancelAnimationFrame(visAnimId);
         visAnimId = null;
       }
-      // Keep AudioContext running while music plays so lock/unlock/app-switch stays seamless
-      if (playerCtx && playerCtx.state === 'suspended' && ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused))) {
+      // Keep AudioContext running while Web Audio music plays so lock/unlock/app-switch stays seamless
+      if (!nativePlaybackActive && playerCtx && playerCtx.state === 'suspended' && ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused))) {
         playerCtx.resume().catch(() => {});
       }
+    } else if (nativePlaybackActive) {
+      if (nativeIsPlaying) startNativePoll();
     } else if ((audioEl && !audioEl.paused) || (audioElB && !audioElB.paused)) {
       if (playerCtx && (playerCtx.state === 'suspended' || playerCtx.state === 'interrupted')) {
         playerCtx.resume().catch(() => {});
@@ -817,11 +917,57 @@ window.MusicPlayer = (function () {
   async function loadTrackToDeckA(track, autoPlay = true) {
     if (!track) return;
     if (onBeforePlay) onBeforePlay();
-    ensureAudioPipeline();
 
     deckATrack = track;
     currentTrackId = track.id;
     selectedTrackId = track.id;
+
+    // On Android APK (Simple Player), play directly via native MediaPlayer inside foreground service:
+    // ZERO WebView audio stutter on lock, auto-lock, unlock, or app switching!
+    if (canUseNativeAndroid(track)) {
+      const p = getAndroidFolderPlugin();
+      if (audioEl && !audioEl.paused) audioEl.pause();
+      if (audioElB && !audioElB.paused) audioElB.pause();
+      if (visAnimId) { cancelAnimationFrame(visAnimId); visAnimId = null; }
+
+      nativePlaybackActive = true;
+      nativeIsPlaying = !!autoPlay;
+      nativePosSec = 0;
+      nativeDurSec = track.duration || 0;
+      ensureNativeEventListener();
+
+      $('playerTrackTitle').textContent = track.title;
+      $('playerTrackMeta').textContent = `${track.ext.toUpperCase()} • ${formatMMSS(track.duration)} • ${(track.file.size / (1024 * 1024)).toFixed(2)} MB`;
+      $('playerFormatBadge').textContent = track.ext.toUpperCase();
+      updateNativeSeekUI(0, track.duration || 0);
+      applyCoverArtUI(track.coverUrl || null);
+      updatePlayPauseIcons(!!autoPlay);
+      updateDeckButtons();
+      renderPlaylistTable();
+      persistLibraryMeta();
+
+      if (autoPlay) {
+        try {
+          await p.nativePlay({
+            uri: track.androidUri,
+            title: track.title,
+            volume: isMuted ? 0 : (parseFloat($('plVolume').value) || 1),
+            speed: parseFloat($('plSpeed').value) || 1,
+            startMs: 0
+          });
+          if (!document.hidden) startNativePoll();
+        } catch (err) {
+          console.error(err);
+          nativeIsPlaying = false;
+          updatePlayPauseIcons(false);
+          notify('Não foi possível reproduzir esta faixa.');
+        }
+      }
+      return;
+    }
+
+    stopNativeIfActive();
+    ensureAudioPipeline();
 
     // Resolve Android SAF content:// URI lazily into a local cached URL for smooth streaming/seeking
     if (!track.url && track.androidUri) {
@@ -884,6 +1030,10 @@ window.MusicPlayer = (function () {
 
   function handleTrackEnded() {
     if (repeatMode === 'one') {
+      if (nativePlaybackActive && deckATrack && deckATrack.androidUri) {
+        loadAndPlayTrack(deckATrack);
+        return;
+      }
       audioEl.currentTime = 0;
       audioEl.play();
       return;
@@ -924,7 +1074,14 @@ window.MusicPlayer = (function () {
   function playPrev() {
     const list = getActiveList();
     if (!list.tracks.length) return;
-    if (audioEl && audioEl.currentTime > 3) {
+    if (nativePlaybackActive) {
+      if (nativePosSec > 3) {
+        const p = getAndroidFolderPlugin();
+        if (p && typeof p.nativeSeek === 'function') p.nativeSeek({ positionMs: 0 }).catch(() => {});
+        updateNativeSeekUI(0, nativeDurSec);
+        return;
+      }
+    } else if (audioEl && audioEl.currentTime > 3) {
       audioEl.currentTime = 0;
       return;
     }
@@ -934,6 +1091,10 @@ window.MusicPlayer = (function () {
   }
 
   function stopPlayer() {
+    if (nativePlaybackActive) {
+      stopNativeIfActive();
+      updateNativeSeekUI(0, nativeDurSec);
+    }
     if (audioEl) {
       audioEl.pause();
       audioEl.currentTime = 0;
@@ -1591,6 +1752,23 @@ window.MusicPlayer = (function () {
     onNotify = callbacks.onNotify || null;
     onBeforePlay = callbacks.onBeforePlay || null;
 
+    const addBtnLabel = document.querySelector('label[for="plFileInput"]');
+    addBtnLabel?.addEventListener('click', async (e) => {
+      const p = getAndroidFolderPlugin();
+      if (p && typeof p.pickAudioFiles === 'function') {
+        e.preventDefault();
+        try {
+          const res = await p.pickAudioFiles();
+          if (res && !res.canceled && Array.isArray(res.files) && res.files.length) {
+            await addFiles(res.files);
+          }
+        } catch (err) {
+          console.error(err);
+          notify('Erro ao selecionar arquivos de áudio.');
+        }
+      }
+    });
+
     $('plFileInput').addEventListener('change', (e) => {
       if (e.target.files.length) addFiles(e.target.files);
       e.target.value = '';
@@ -1666,6 +1844,24 @@ window.MusicPlayer = (function () {
       const list = getActiveList();
       if (!list.tracks.length) return;
       const selectedTrack = selectedTrackId ? list.tracks.find(t => t.id === selectedTrackId) : null;
+      if (nativePlaybackActive) {
+        const p = getAndroidFolderPlugin();
+        if (!nativeIsPlaying && selectedTrack && selectedTrack.id !== currentTrackId) {
+          loadAndPlayTrack(selectedTrack);
+        } else if (!nativeIsPlaying) {
+          if (onBeforePlay) onBeforePlay();
+          if (p && typeof p.nativeResume === 'function') p.nativeResume().catch(() => {});
+          nativeIsPlaying = true;
+          updatePlayPauseIcons(true);
+          if (!document.hidden) startNativePoll();
+        } else {
+          if (p && typeof p.nativePause === 'function') p.nativePause().catch(() => {});
+          nativeIsPlaying = false;
+          updatePlayPauseIcons(false);
+          stopNativePoll();
+        }
+        return;
+      }
       if (!currentTrackId || !audioEl || !audioEl.src || (audioEl.paused && selectedTrack && selectedTrack.id !== currentTrackId)) {
         loadAndPlayTrack(selectedTrack || list.tracks[0]);
       } else if (audioEl.paused) {
@@ -1697,8 +1893,15 @@ window.MusicPlayer = (function () {
     });
 
     $('playerSeek').addEventListener('input', (e) => {
+      const sec = parseFloat(e.target.value);
+      if (nativePlaybackActive) {
+        const p = getAndroidFolderPlugin();
+        if (p && typeof p.nativeSeek === 'function') p.nativeSeek({ positionMs: Math.round(sec * 1000) }).catch(() => {});
+        updateNativeSeekUI(sec, nativeDurSec);
+        return;
+      }
       if (audioEl && isFinite(audioEl.duration)) {
-        audioEl.currentTime = parseFloat(e.target.value);
+        audioEl.currentTime = sec;
       }
     });
 
@@ -1708,6 +1911,10 @@ window.MusicPlayer = (function () {
       lastVolume = v > 0 ? v : lastVolume;
       $('plValVolume').textContent = `${Math.round(v * 100)}%`;
       $('plBtnMute').textContent = isMuted ? '🔇' : '🔊';
+      if (nativePlaybackActive) {
+        const p = getAndroidFolderPlugin();
+        if (p && typeof p.nativeSetVolume === 'function') p.nativeSetVolume({ volume: v }).catch(() => {});
+      }
       if (gainNode && playerCtx) {
         gainNode.gain.setTargetAtTime(v, playerCtx.currentTime, 0.015);
       }
@@ -1719,6 +1926,10 @@ window.MusicPlayer = (function () {
       $('plVolume').value = v;
       $('plValVolume').textContent = `${Math.round(v * 100)}%`;
       $('plBtnMute').textContent = isMuted ? '🔇' : '🔊';
+      if (nativePlaybackActive) {
+        const p = getAndroidFolderPlugin();
+        if (p && typeof p.nativeSetVolume === 'function') p.nativeSetVolume({ volume: v }).catch(() => {});
+      }
       if (gainNode && playerCtx) {
         gainNode.gain.setTargetAtTime(v, playerCtx.currentTime, 0.015);
       }
@@ -1726,7 +1937,12 @@ window.MusicPlayer = (function () {
 
     $('plEqPreset').addEventListener('change', (e) => applyEqPreset(e.target.value));
     $('plSpeed').addEventListener('change', (e) => {
-      if (audioEl) audioEl.playbackRate = parseFloat(e.target.value);
+      const sp = parseFloat(e.target.value);
+      if (nativePlaybackActive) {
+        const p = getAndroidFolderPlugin();
+        if (p && typeof p.nativeSetSpeed === 'function') p.nativeSetSpeed({ speed: sp }).catch(() => {});
+      }
+      if (audioEl) audioEl.playbackRate = sp;
     });
 
     // Playlist Management
@@ -2263,6 +2479,9 @@ window.MusicPlayer = (function () {
   function setPlayerMode(mode) {
     const prevMode = playerMode;
     playerMode = ['simple', 'master', 'mixer', 'pro'].includes(mode) ? mode : 'simple';
+    if (playerMode !== 'simple' && nativePlaybackActive) {
+      stopNativeIfActive();
+    }
     const isSimple = playerMode === 'simple';
     const isMaster = playerMode === 'master';
     const isMixer = playerMode === 'mixer';
