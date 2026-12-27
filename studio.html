@@ -114,6 +114,10 @@ Conversor em Lote
 <span class="ed-lbl-full">Abrir Áudio</span><span class="ed-lbl-short">Abrir</span>
 </label>
 <input type="file" id="fileInputMain" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
+<button class="btn btn-secondary btn-clear-editor" id="btnClearEditor" type="button" disabled title="Limpar área de edição e iniciar nova edição">
+<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+<span class="ed-lbl-full">Limpar Editor</span><span class="ed-lbl-short">Limpar</span>
+</button>
 <button class="btn btn-primary" id="btnOpenExport" disabled title="Exportar / Converter">
 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
 <span class="ed-lbl-full">Exportar / Converter</span><span class="ed-lbl-short">Exportar</span>
@@ -144,6 +148,79 @@ Conversor em Lote
 <input type="range" id="zoomSlider" min="1" max="40" step="0.5" value="1" disabled title="Zoom da onda">
 <button class="icon-btn-sm" id="btnZoomIn" title="Aumentar Zoom (+)" disabled>+</button>
 <button class="tool-btn" id="btnZoomFit" title="Ajustar à tela" disabled>Ajustar</button>
+</div>
+</div>
+<div class="ed-multitrack-panel" id="edMultitrackPanel" aria-label="Faixas de edição multifaixa">
+<div class="mt-header">
+<div class="mt-title-wrap">
+<strong>Estúdio Multifaixa (3 Faixas)</strong>
+<span class="mt-subtitle" id="mtActiveLabel">Editando: Faixa 1 • Toca todas ao mesmo tempo</span>
+</div>
+<div class="mt-actions">
+<button class="tool-btn mt-drag-toggle" id="btnMtDragMode" type="button" aria-pressed="false" title="Alternar entre selecionar trecho e arrastar as faixas na linha do tempo">✥ Mover Faixas</button>
+<button class="tool-btn mt-action-sync" id="btnMtAutoSync" type="button" disabled title="Alinhar automaticamente Faixa 2 e 3 com a Faixa 1 (análise de picos/energia RMS)">⇄ Sincronizar (Auto)</button>
+<button class="tool-btn" id="btnMtResetSync" type="button" disabled title="Zerar todos os deslocamentos de tempo">↺ Zerar Sync</button>
+<button class="btn btn-primary btn-sm mt-action-mix" id="btnMtMixExport" type="button" disabled title="Unir e exportar as faixas ativas em um único arquivo">⊕ Unir Faixas (Mix)</button>
+</div>
+</div>
+<div class="mt-tracks-list" id="mtTracksList">
+<div class="mt-track-row is-active" data-track-idx="0">
+<button class="mt-select-btn" type="button" data-mt-select="0" title="Selecionar Faixa 1 para edição independente">
+<span class="mt-dot mt-dot-0"></span>
+<span class="mt-name-wrap"><strong>Faixa 1</strong><small id="mtName0">Vazia</small></span>
+</button>
+<div class="mt-ctrl-group">
+<label class="mt-mini-lbl" title="Volume da Faixa 1">Vol <input type="range" min="0" max="1.5" step="0.01" value="1" data-mt-vol="0" aria-label="Volume Faixa 1"></label>
+<label class="mt-mini-lbl" title="Panorama L/R da Faixa 1">Pan <input type="range" min="-1" max="1" step="0.05" value="0" data-mt-pan="0" aria-label="Pan Faixa 1"></label>
+<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="120" step="0.01" value="0.00" data-mt-offset="0" aria-label="Offset Faixa 1 (s)"><span>s</span></label>
+</div>
+<div class="mt-btn-group">
+<button class="mt-icon-btn mt-transport-btn" type="button" data-mt-play="0" title="Tocar / Pausar somente Faixa 1" aria-pressed="false">▶</button>
+<button class="mt-icon-btn mt-transport-btn" type="button" data-mt-stop="0" title="Parar Faixa 1">■</button>
+<button class="mt-flag-btn" type="button" data-mt-mute="0" title="Silenciar Faixa 1 (Mute)" aria-pressed="false">M</button>
+<button class="mt-flag-btn mt-solo" type="button" data-mt-solo="0" title="Ouvir apenas Faixa 1 (Solo)" aria-pressed="false">S</button>
+<label class="mt-icon-btn" title="Carregar áudio na Faixa 1">+<input type="file" hidden accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" data-mt-file="0"></label>
+<button class="mt-icon-btn mt-del" type="button" data-mt-clear="0" title="Remover áudio da Faixa 1">✕</button>
+</div>
+</div>
+<div class="mt-track-row" data-track-idx="1">
+<button class="mt-select-btn" type="button" data-mt-select="1" title="Selecionar Faixa 2 para edição independente">
+<span class="mt-dot mt-dot-1"></span>
+<span class="mt-name-wrap"><strong>Faixa 2</strong><small id="mtName1">Vazia</small></span>
+</button>
+<div class="mt-ctrl-group">
+<label class="mt-mini-lbl" title="Volume da Faixa 2">Vol <input type="range" min="0" max="1.5" step="0.01" value="1" data-mt-vol="1" aria-label="Volume Faixa 2"></label>
+<label class="mt-mini-lbl" title="Panorama L/R da Faixa 2">Pan <input type="range" min="-1" max="1" step="0.05" value="0" data-mt-pan="1" aria-label="Pan Faixa 2"></label>
+<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="120" step="0.01" value="0.00" data-mt-offset="1" aria-label="Offset Faixa 2 (s)"><span>s</span></label>
+</div>
+<div class="mt-btn-group">
+<button class="mt-icon-btn mt-transport-btn" type="button" data-mt-play="1" title="Tocar / Pausar somente Faixa 2" aria-pressed="false">▶</button>
+<button class="mt-icon-btn mt-transport-btn" type="button" data-mt-stop="1" title="Parar Faixa 2">■</button>
+<button class="mt-flag-btn" type="button" data-mt-mute="1" title="Silenciar Faixa 2 (Mute)" aria-pressed="false">M</button>
+<button class="mt-flag-btn mt-solo" type="button" data-mt-solo="1" title="Ouvir apenas Faixa 2 (Solo)" aria-pressed="false">S</button>
+<label class="mt-icon-btn" title="Carregar áudio na Faixa 2">+<input type="file" hidden accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" data-mt-file="1"></label>
+<button class="mt-icon-btn mt-del" type="button" data-mt-clear="1" title="Remover áudio da Faixa 2">✕</button>
+</div>
+</div>
+<div class="mt-track-row" data-track-idx="2">
+<button class="mt-select-btn" type="button" data-mt-select="2" title="Selecionar Faixa 3 para edição independente">
+<span class="mt-dot mt-dot-2"></span>
+<span class="mt-name-wrap"><strong>Faixa 3</strong><small id="mtName2">Vazia</small></span>
+</button>
+<div class="mt-ctrl-group">
+<label class="mt-mini-lbl" title="Volume da Faixa 3">Vol <input type="range" min="0" max="1.5" step="0.01" value="1" data-mt-vol="2" aria-label="Volume Faixa 3"></label>
+<label class="mt-mini-lbl" title="Panorama L/R da Faixa 3">Pan <input type="range" min="-1" max="1" step="0.05" value="0" data-mt-pan="2" aria-label="Pan Faixa 3"></label>
+<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="120" step="0.01" value="0.00" data-mt-offset="2" aria-label="Offset Faixa 3 (s)"><span>s</span></label>
+</div>
+<div class="mt-btn-group">
+<button class="mt-icon-btn mt-transport-btn" type="button" data-mt-play="2" title="Tocar / Pausar somente Faixa 3" aria-pressed="false">▶</button>
+<button class="mt-icon-btn mt-transport-btn" type="button" data-mt-stop="2" title="Parar Faixa 3">■</button>
+<button class="mt-flag-btn" type="button" data-mt-mute="2" title="Silenciar Faixa 3 (Mute)" aria-pressed="false">M</button>
+<button class="mt-flag-btn mt-solo" type="button" data-mt-solo="2" title="Ouvir apenas Faixa 3 (Solo)" aria-pressed="false">S</button>
+<label class="mt-icon-btn" title="Carregar áudio na Faixa 3">+<input type="file" hidden accept="audio/*,.wav,.mp3,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" data-mt-file="2"></label>
+<button class="mt-icon-btn mt-del" type="button" data-mt-clear="2" title="Remover áudio da Faixa 3">✕</button>
+</div>
+</div>
 </div>
 </div>
 <div class="waveform-stage" id="waveformDropZone">
@@ -285,13 +362,17 @@ Conversor em Lote
 </section>
 <aside class="dsp-sidebar" id="dspSidebarAccordion">
 <div class="sidebar-header ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="dspRackBody">
-<h2>Rack de Efeitos &amp; Master <span class="ed-acc-chevron" aria-hidden="true">▾</span></h2>
-<label class="toggle-pill" title="Ativar/Desativar prévia dos efeitos em tempo real">
+<h2>Rack de Efeitos &amp; Master <span class="rack-track-badge" id="rackActiveTrackBadge">Faixa 1</span> <span class="ed-acc-chevron" aria-hidden="true">▾</span></h2>
+<label class="toggle-pill" title="Ativar/Desativar prévia dos efeitos desta faixa em tempo real">
 <input type="checkbox" id="chkLiveFx" checked>
 <span>Prévia Ativa</span>
 </label>
 </div>
 <div class="dsp-rack-body ed-acc-body" id="dspRackBody">
+<div class="fx-ab-bar">
+<button class="tool-btn fx-ab-btn" id="btnFxCompareAB" type="button" aria-pressed="false" title="Comparar instantaneamente o áudio original (sem efeitos) com o áudio ajustado no Rack">A/B: Com Efeitos</button>
+<span class="fx-ab-hint" id="fxAbHint">Ouvindo ajustes em tempo real</span>
+</div>
 <div class="rack-scroll">
 <div class="fx-module">
 <div class="fx-title ed-acc-trigger" role="button" tabindex="0" aria-expanded="true" data-acc-target="fxModSpeed">
@@ -407,7 +488,7 @@ Conversor em Lote
 </div>
 <div class="sidebar-footer">
 <button class="btn btn-secondary" id="btnResetFx">Resetar Rack</button>
-<button class="btn btn-primary" id="btnApplyFx" disabled>Aplicar ao Áudio</button>
+<button class="btn btn-primary" id="btnApplyFx" disabled>Aplicar à Faixa 1</button>
 </div>
 </div>
 </aside>
@@ -1951,6 +2032,21 @@ Toque no ícone <strong>Compartilhar (⎋)</strong> na barra do navegador e sele
 </div>
 <div class="modal-footer">
 <button class="btn btn-secondary" id="btnSkipTourMenu" type="button">Pular</button>
+</div>
+</div>
+</div>
+<div class="modal-backdrop hidden" id="postExportModal" role="dialog" aria-modal="true" aria-labelledby="postExportTitle">
+<div class="modal-card">
+<div class="modal-header">
+<h2 id="postExportTitle">Arquivo exportado com sucesso!</h2>
+<button class="icon-btn-sm" id="btnClosePostExport" type="button" aria-label="Fechar">✕</button>
+</div>
+<div class="modal-body">
+<p id="postExportMsg">Seu arquivo foi salvo. Deseja continuar trabalhando com o áudio atual ou limpar a área de edição para iniciar um novo projeto?</p>
+</div>
+<div class="modal-footer">
+<button class="btn btn-secondary" id="btnPostExportKeep" type="button">Continuar editando</button>
+<button class="btn btn-primary" id="btnPostExportClear" type="button">Limpar área de edição</button>
 </div>
 </div>
 </div>
