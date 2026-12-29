@@ -708,9 +708,11 @@ window.MusicPlayer = (function () {
   let nativePollTimer = null;
   let nativeListenerRegistered = false;
 
-  function canUseNativeAndroid(track) {
-    const p = getAndroidFolderPlugin();
-    return !!(p && typeof p.nativePlay === 'function' && track && track.androidUri && playerMode === 'simple');
+  function canUseNativeAndroid() {
+    // Always use unified Web Audio pipeline (audioEl + AudioContext + real AnalyserNode FFT)
+    // so the Player spectrum stays 100% synced, switching to Master never stops/glitches audio,
+    // and Android Doze/Standby never leaves a stale MediaPlayer service blocking playback.
+    return false;
   }
 
   function updateNativeSeekUI(posSec, durSec) {
@@ -1053,7 +1055,33 @@ window.MusicPlayer = (function () {
       if (playerCtx && (playerCtx.state === 'suspended' || playerCtx.state === 'interrupted')) {
         playerCtx.resume().catch(() => {});
       }
-      audioEl.play().catch(err => {
+      audioEl.play().catch(async (err) => {
+        // Recover automatically if Android cleared a cached local URL after hours/Doze Mode
+        if (track.androidUri) {
+          const plugin = getAndroidFolderPlugin();
+          if (plugin && typeof plugin.resolvePlayableUrl === 'function') {
+            try {
+              track.url = '';
+              const res = await plugin.resolvePlayableUrl({
+                uri: track.androidUri,
+                name: (track.file && track.file.name) || `${track.title}.${track.ext}`,
+                size: (track.file && track.file.size) || 0
+              });
+              if (currentTrackId === track.id && res && res.url) {
+                track.url = res.url;
+                audioEl.src = track.url;
+                if (playerCtx && (playerCtx.state === 'suspended' || playerCtx.state === 'interrupted')) {
+                  playerCtx.resume().catch(() => {});
+                }
+                await audioEl.play();
+                if (!document.hidden) startVisualizer();
+                return;
+              }
+            } catch (retryErr) {
+              console.error('Retry play failed:', retryErr);
+            }
+          }
+        }
         console.error(err);
         notify('Não foi possível reproduzir esta faixa.');
       });

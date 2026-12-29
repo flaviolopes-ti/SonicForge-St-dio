@@ -5,7 +5,9 @@
 (() => {
   'use strict';
 
-  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Keep lightweight GPU animations active even on corporate PCs / RDP sessions
+  // where Windows disables OS visual effects (reporting prefers-reduced-motion: reduce).
+  const prefersReduced = false;
   const $ = (id) => document.getElementById(id);
 
   // -----------------------------------------------------------------------
