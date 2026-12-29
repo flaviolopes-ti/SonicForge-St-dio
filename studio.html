@@ -79,6 +79,7 @@ Conversor em Lote
 </header>
 <main class="workspace hidden" id="editorView">
 <section class="editor-main">
+<div class="editor-sticky-controls">
 <div class="editor-transport-bar" aria-label="Controles do Editor de Áudio">
 <div class="transport-bar" id="transportBar">
 <button class="icon-btn" id="btnSkipStart" title="Ir para o início (Home)" disabled>
@@ -150,6 +151,7 @@ Conversor em Lote
 <button class="tool-btn" id="btnZoomFit" title="Ajustar à tela" disabled>Ajustar</button>
 </div>
 </div>
+</div>
 <div class="ed-multitrack-panel" id="edMultitrackPanel" aria-label="Faixas de edição multifaixa">
 <div class="mt-header">
 <div class="mt-title-wrap">
@@ -172,7 +174,7 @@ Conversor em Lote
 <div class="mt-ctrl-group">
 <label class="mt-mini-lbl" title="Volume da Faixa 1">Vol <input type="range" min="0" max="1.5" step="0.01" value="1" data-mt-vol="0" aria-label="Volume Faixa 1"></label>
 <label class="mt-mini-lbl" title="Panorama L/R da Faixa 1">Pan <input type="range" min="-1" max="1" step="0.05" value="0" data-mt-pan="0" aria-label="Pan Faixa 1"></label>
-<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="120" step="0.01" value="0.00" data-mt-offset="0" aria-label="Offset Faixa 1 (s)"><span>s</span></label>
+<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="3600" step="0.01" value="0.00" data-mt-offset="0" aria-label="Offset Faixa 1 (s)"><span>s</span></label>
 </div>
 <div class="mt-btn-group">
 <button class="mt-icon-btn mt-transport-btn" type="button" data-mt-play="0" title="Tocar / Pausar somente Faixa 1" aria-pressed="false">▶</button>
@@ -191,7 +193,7 @@ Conversor em Lote
 <div class="mt-ctrl-group">
 <label class="mt-mini-lbl" title="Volume da Faixa 2">Vol <input type="range" min="0" max="1.5" step="0.01" value="1" data-mt-vol="1" aria-label="Volume Faixa 2"></label>
 <label class="mt-mini-lbl" title="Panorama L/R da Faixa 2">Pan <input type="range" min="-1" max="1" step="0.05" value="0" data-mt-pan="1" aria-label="Pan Faixa 2"></label>
-<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="120" step="0.01" value="0.00" data-mt-offset="1" aria-label="Offset Faixa 2 (s)"><span>s</span></label>
+<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="3600" step="0.01" value="0.00" data-mt-offset="1" aria-label="Offset Faixa 2 (s)"><span>s</span></label>
 </div>
 <div class="mt-btn-group">
 <button class="mt-icon-btn mt-transport-btn" type="button" data-mt-play="1" title="Tocar / Pausar somente Faixa 2" aria-pressed="false">▶</button>
@@ -210,7 +212,7 @@ Conversor em Lote
 <div class="mt-ctrl-group">
 <label class="mt-mini-lbl" title="Volume da Faixa 3">Vol <input type="range" min="0" max="1.5" step="0.01" value="1" data-mt-vol="2" aria-label="Volume Faixa 3"></label>
 <label class="mt-mini-lbl" title="Panorama L/R da Faixa 3">Pan <input type="range" min="-1" max="1" step="0.05" value="0" data-mt-pan="2" aria-label="Pan Faixa 3"></label>
-<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="120" step="0.01" value="0.00" data-mt-offset="2" aria-label="Offset Faixa 3 (s)"><span>s</span></label>
+<label class="mt-mini-lbl mt-offset-lbl" title="Atraso / sincronização em segundos">Início <input type="number" min="0" max="3600" step="0.01" value="0.00" data-mt-offset="2" aria-label="Offset Faixa 3 (s)"><span>s</span></label>
 </div>
 <div class="mt-btn-group">
 <button class="mt-icon-btn mt-transport-btn" type="button" data-mt-play="2" title="Tocar / Pausar somente Faixa 3" aria-pressed="false">▶</button>
@@ -939,7 +941,7 @@ Conversor em Lote
 <div class="dj-brand-left">
 <span class="deck-badge">MESA DJ PRO</span>
 <div class="dj-layout-switcher" id="djLayoutSwitcher" role="group" aria-label="Disposição da Mesa DJ">
-<button class="tool-btn active" type="button" data-layout="classic" aria-pressed="true" title="VirtualDJ Clássico: Decks + Mixer no topo e Playlist abaixo">1. VirtualDJ</button>
+<button class="tool-btn active" type="button" data-layout="classic" aria-pressed="true" title="Sonic DJ Clássico: Decks + Mixer no topo e Playlist abaixo">1. Sonic DJ</button>
 <button class="tool-btn" type="button" data-layout="split" aria-pressed="false" title="Lado a Lado: Mesa DJ à esquerda e Playlist fixa à direita">2. Lado a Lado</button>
 </div>
 </div>
@@ -1013,7 +1015,7 @@ Conversor em Lote
 <input type="file" id="djFileA" accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,.aiff,.opus" hidden>
 <details class="dj-more-menu">
 <summary class="tool-btn" title="Opções do Deck A">⚙</summary>
-<div class="dj-more-popover">
+<div class="dj-more-popover dj-more-right">
 <div class="dj-pop-actions">
 <button class="ch-btn active" id="djKeyLockA" type="button" title="Key Lock (Manter Tom)">KEY LOCK</button>
 <button class="ch-btn" id="djHalfBpmA" type="button" disabled title="Metade do BPM">½x BPM</button>
@@ -1079,7 +1081,7 @@ Conversor em Lote
 </select>
 <details class="dj-more-menu">
 <summary class="ch-btn" title="Loop Manual">⋯</summary>
-<div class="dj-more-popover">
+<div class="dj-more-popover dj-more-right">
 <div class="dj-autoloop-bar" id="djAutoLoopBarA">
 <button class="ch-btn" data-beats="0.25" type="button">1/4</button>
 <button class="ch-btn" data-beats="0.5" type="button">1/2</button>

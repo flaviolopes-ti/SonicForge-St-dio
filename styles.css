@@ -74,3 +74,102 @@
 .fx-ab-btn{font-weight:700;font-size:11px;padding:5px 10px;border-radius:999px;border-color:rgba(16,185,129,.45);color:#6ee7b7;background:rgba(16,185,129,.12);transition:all .14s ease}
 .fx-ab-btn.is-original{border-color:rgba(245,158,11,.7);color:#fde68a;background:rgba(245,158,11,.2);box-shadow:0 0 12px rgba(245,158,11,.28)}
 .fx-ab-hint{font-size:10.5px;color:var(--text-muted,#9a96ad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* --- Hide DJ Pro "Lado a Lado" layout button on smartphones/touch --- */
+@media (max-width: 900px), (pointer: coarse) {
+  #djLayoutSwitcher button[data-layout="split"] { display: none !important; }
+}
+
+/* --- Adaptive Responsive Layout for Mesa de Som PRO & Mesa DJ PRO (All PCs & PWA) --- */
+#djDeckA .dj-more-popover,
+.dj-more-popover.dj-more-right {
+  left: auto !important;
+  right: 0 !important;
+  max-width: min(260px, calc(100vw - 24px)) !important;
+}
+
+.player-layout,
+.classic-mixer-panel,
+.pro-mixer-panel,
+.dj-hardware-grid,
+.dj-deck-unit,
+.dj-center-mixer,
+.playlist-panel {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.classic-mixer-panel,
+.pro-mixer-panel {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+
+.pro-mixer-header {
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.dj-hardware-grid {
+  width: 100% !important;
+  grid-template-columns: minmax(0, 1fr) 7px minmax(220px, 0.72fr) 7px minmax(0, 1fr) !important;
+}
+
+@media (max-width: 1380px) {
+  .player-layout.mixer-mode {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+  }
+  .dj-hardware-grid {
+    grid-template-columns: minmax(0, 1fr) 6px minmax(190px, 0.65fr) 6px minmax(0, 1fr) !important;
+    gap: 4px !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .player-layout.mixer-mode,
+  .player-layout.master-mode {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto !important;
+  }
+  .dj-hardware-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .dj-splitter-v {
+    display: none !important;
+  }
+  .classic-mixer-panel,
+  .pro-mixer-panel {
+    width: 100% !important;
+    max-height: none !important;
+  }
+}
+
+.classic-mixer-panel .mixer-grid,
+.classic-mixer-panel .mixer-channels,
+.classic-mixer-panel .mixer-row {
+  max-width: 100% !important;
+  flex-wrap: wrap !important;
+}
+
+/* --- Sticky Editor Controls (Desktop PWA & Windows App) --- */
+.editor-sticky-controls {
+  flex-shrink: 0;
+  background: var(--bg-panel, #141923);
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+}
+
+@media (min-width: 901px) {
+  #editorView .editor-main {
+    overflow-y: auto !important;
+    min-height: 0 !important;
+  }
+  .editor-sticky-controls {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 45 !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+  }
+}

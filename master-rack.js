@@ -122,6 +122,19 @@ const MasterRack = (() => {
     const outTrim = ctx.createGain();
     outTrim.gain.value = 1;
 
+    // Real Mid/Side (M/S) stereo matrix for MID / SIDE / STEREO / M+S buttons
+    const msSplit = ctx.createChannelSplitter(2);
+    const msMerge = ctx.createChannelMerger(2);
+    const lToMid = ctx.createGain(); lToMid.gain.value = 0.5;
+    const rToMid = ctx.createGain(); rToMid.gain.value = 0.5;
+    const lToSide = ctx.createGain(); lToSide.gain.value = 0.5;
+    const rToSide = ctx.createGain(); rToSide.gain.value = -0.5;
+    const midSum = ctx.createGain();
+    const sideSum = ctx.createGain();
+    const midGain = ctx.createGain(); midGain.gain.value = 1;
+    const sideGain = ctx.createGain(); sideGain.gain.value = 1;
+    const sideInvert = ctx.createGain(); sideInvert.gain.value = -1;
+
     try {
       mp.masterLimiter.disconnect(mp.analyser);
     } catch (_) {
@@ -153,7 +166,26 @@ const MasterRack = (() => {
       echoDelay.connect(echoWet);
       echoWet.connect(outTrim);
 
-      outTrim.connect(mp.analyser);
+      // Route outTrim through Mid/Side matrix -> analyser
+      outTrim.connect(msSplit);
+      msSplit.connect(lToMid, 0);
+      msSplit.connect(rToMid, 1);
+      msSplit.connect(lToSide, 0);
+      msSplit.connect(rToSide, 1);
+      lToMid.connect(midSum);
+      rToMid.connect(midSum);
+      lToSide.connect(sideSum);
+      rToSide.connect(sideSum);
+      midSum.connect(midGain);
+      sideSum.connect(sideGain);
+      sideGain.connect(sideInvert);
+
+      // L = Mid + Side, R = Mid - Side
+      midGain.connect(msMerge, 0, 0);
+      sideGain.connect(msMerge, 0, 0);
+      midGain.connect(msMerge, 0, 1);
+      sideInvert.connect(msMerge, 0, 1);
+      msMerge.connect(mp.analyser);
     } catch (err) {
       // Never leave master output disconnected if WebView throws during graph wiring
       try { mp.masterLimiter.connect(mp.analyser); } catch (_) {}
@@ -161,7 +193,7 @@ const MasterRack = (() => {
       return false;
     }
 
-    audioNodes = { ctx, mp, hpFilter, lpFilter, bandFilters, shaper, satDry, satWet, trebleShelf, echoWet, outTrim };
+    audioNodes = { ctx, mp, hpFilter, lpFilter, bandFilters, shaper, satDry, satWet, trebleShelf, echoWet, outTrim, midGain, sideGain };
     wired = true;
     applyAudioParams();
     return true;
@@ -169,7 +201,7 @@ const MasterRack = (() => {
 
   function applyAudioParams() {
     if (!audioNodes) return;
-    const { ctx, hpFilter, lpFilter, bandFilters, shaper, satDry, satWet, trebleShelf, echoWet, outTrim } = audioNodes;
+    const { ctx, hpFilter, lpFilter, bandFilters, shaper, satDry, satWet, trebleShelf, echoWet, outTrim, midGain, sideGain } = audioNodes;
     const now = ctx.currentTime;
 
     if (!state.power) {
@@ -181,6 +213,10 @@ const MasterRack = (() => {
       trebleShelf.gain.setTargetAtTime(0, now, 0.03);
       echoWet.gain.setTargetAtTime(0, now, 0.03);
       outTrim.gain.setTargetAtTime(1, now, 0.03);
+      if (midGain && sideGain) {
+        midGain.gain.setTargetAtTime(1, now, 0.03);
+        sideGain.gain.setTargetAtTime(1, now, 0.03);
+      }
       return;
     }
 
@@ -218,6 +254,16 @@ const MasterRack = (() => {
       gainTrim *= Math.pow(10, -(avgBoost * 0.35) / 20);
     }
     outTrim.gain.setTargetAtTime(Math.max(0, Math.min(1.5, gainTrim)), now, 0.03);
+
+    // Apply real Mid/Side stereo mode
+    if (midGain && sideGain) {
+      let mVal = 1.0, sVal = 1.0;
+      if (state.stereoMode === 'mid') { mVal = 1.0; sVal = 0.0; }
+      else if (state.stereoMode === 'side') { mVal = 0.0; sVal = 1.0; }
+      else if (state.stereoMode === 'ms') { mVal = 0.95; sVal = 1.45; }
+      midGain.gain.setTargetAtTime(mVal, now, 0.03);
+      sideGain.gain.setTargetAtTime(sVal, now, 0.03);
+    }
   }
 
   function updateKnobVisual(knobEl, value, min, max, labelText) {
@@ -561,8 +607,10 @@ const MasterRack = (() => {
 
     document.querySelectorAll('[data-stereo-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        wireAudioGraph();
         state.stereoMode = btn.getAttribute('data-stereo-mode');
         syncUI();
+        applyAudioParams();
       });
     });
 

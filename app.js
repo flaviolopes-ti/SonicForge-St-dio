@@ -539,6 +539,22 @@
     return [Math.min(selStartSec, selEndSec), Math.max(selStartSec, selEndSec)];
   }
 
+  function getActiveOffsetSec() {
+    const slot = trackSlots[activeTrackIdx];
+    return slot ? (slot.offsetSec || 0) : 0;
+  }
+
+  // Convert timeline selection [selStartSec, selEndSec] into LOCAL sample time of the active track buffer!
+  function getActiveTrackLocalSelection() {
+    if (!currentBuffer || !hasSelection()) return null;
+    const off = getActiveOffsetSec();
+    const [s, e] = getOrderedSelection();
+    const localS = Math.max(0, Math.min(currentBuffer.duration, s - off));
+    const localE = Math.max(0, Math.min(currentBuffer.duration, e - off));
+    if (localE - localS <= 0.005) return null;
+    return [localS, localE];
+  }
+
   function clearSelection() {
     selStartSec = null;
     selEndSec = null;
@@ -1795,7 +1811,9 @@
     const rect = els.waveformCanvas.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     const { start, span } = getVisibleWindow();
-    return Math.max(0, Math.min(currentBuffer.duration, start + ratio * span));
+    const projDur = Math.max(getProjectDuration(), currentBuffer ? currentBuffer.duration : 0);
+    const maxSec = dragMode === 'move-track' ? Math.max(3600, projDur + 60) : Math.max(0.01, projDur);
+    return Math.max(0, Math.min(maxSec, start + ratio * span));
   }
 
   function secToClientX(sec) {
@@ -1873,7 +1891,7 @@
     if (dragMode === 'move-track' && draggingTrackIdx >= 0) {
       const curSec = xToSec(e.clientX);
       const delta = curSec - draggingTrackStartSec;
-      const newOff = Math.max(0, Math.min(120, Number((draggingTrackStartOff + delta).toFixed(3))));
+      const newOff = Math.max(0, Math.min(3600, Number((draggingTrackStartOff + delta).toFixed(3))));
       trackSlots[draggingTrackIdx].offsetSec = newOff;
       waveformCacheKey = '';
       renderMultitrackUI();
@@ -2028,19 +2046,28 @@
   }
 
   els.btnCut.addEventListener('click', () => {
-    if (!hasSelection()) return;
-    const [s, e] = getOrderedSelection();
+    const range = getActiveTrackLocalSelection();
+    if (!range) {
+      showToast('A seleção está fora do áudio desta faixa.');
+      return;
+    }
+    const [s, e] = range;
+    const off = getActiveOffsetSec();
     const sr = currentBuffer.sampleRate;
     clipboardBuffer = DSP.sliceBuffer(getAudioContext(), currentBuffer, Math.floor(s * sr), Math.floor(e * sr));
     applyEdit((ctx, buf) => DSP.deleteSelection(ctx, buf, Math.floor(s * sr), Math.floor(e * sr)), 'Seleção recortada');
-    playheadSec = s;
+    playheadSec = s + off;
     updateUIState();
     drawAll();
   });
 
   els.btnCopy.addEventListener('click', () => {
-    if (!hasSelection()) return;
-    const [s, e] = getOrderedSelection();
+    const range = getActiveTrackLocalSelection();
+    if (!range) {
+      showToast('A seleção está fora do áudio desta faixa.');
+      return;
+    }
+    const [s, e] = range;
     const sr = currentBuffer.sampleRate;
     clipboardBuffer = DSP.sliceBuffer(getAudioContext(), currentBuffer, Math.floor(s * sr), Math.floor(e * sr));
     updateUIState();
@@ -2049,46 +2076,83 @@
 
   els.btnPaste.addEventListener('click', () => {
     if (!currentBuffer || !clipboardBuffer) return;
-    const atSample = Math.floor(playheadSec * currentBuffer.sampleRate);
+    const localPlayhead = Math.max(0, Math.min(currentBuffer.duration, playheadSec - getActiveOffsetSec()));
+    const atSample = Math.floor(localPlayhead * currentBuffer.sampleRate);
     applyEdit((ctx, buf) => DSP.insertBuffer(ctx, buf, clipboardBuffer, atSample), 'Áudio colado');
   });
 
   els.btnDeleteSel.addEventListener('click', () => {
-    if (!hasSelection()) return;
-    const [s, e] = getOrderedSelection();
+    const range = getActiveTrackLocalSelection();
+    if (!range) {
+      showToast('A seleção está fora do áudio desta faixa.');
+      return;
+    }
+    const [s, e] = range;
+    const off = getActiveOffsetSec();
     const sr = currentBuffer.sampleRate;
     applyEdit((ctx, buf) => DSP.deleteSelection(ctx, buf, Math.floor(s * sr), Math.floor(e * sr)), 'Seleção removida');
-    playheadSec = s;
+    playheadSec = s + off;
     updateUIState();
     drawAll();
   });
 
   els.btnTrim.addEventListener('click', () => {
-    if (!hasSelection()) return;
-    const [s, e] = getOrderedSelection();
+    const range = getActiveTrackLocalSelection();
+    if (!range) {
+      showToast('A seleção está fora do áudio desta faixa.');
+      return;
+    }
+    const [s, e] = range;
+    const off = getActiveOffsetSec();
     const sr = currentBuffer.sampleRate;
     applyEdit((ctx, buf) => DSP.sliceBuffer(ctx, buf, Math.floor(s * sr), Math.floor(e * sr)), 'Áudio aparado (Trim)');
-    playheadSec = 0;
+    playheadSec = off;
     updateUIState();
     drawAll();
   });
 
   els.btnSilence.addEventListener('click', () => {
-    if (!hasSelection()) return;
-    const [s, e] = getOrderedSelection();
+    const range = getActiveTrackLocalSelection();
+    if (!range) {
+      showToast('A seleção está fora do áudio desta faixa.');
+      return;
+    }
+    const [s, e] = range;
     const sr = currentBuffer.sampleRate;
     applyEdit((ctx, buf) => DSP.silenceSelection(ctx, buf, Math.floor(s * sr), Math.floor(e * sr)), 'Seleção silenciada');
   });
 
   els.btnFadeIn.addEventListener('click', () => {
+    if (!currentBuffer) return;
     const sr = currentBuffer.sampleRate;
-    const [s, e] = hasSelection() ? getOrderedSelection() : [0, Math.min(2.0, currentBuffer.duration * 0.25)];
+    let range;
+    if (hasSelection()) {
+      range = getActiveTrackLocalSelection();
+      if (!range) {
+        showToast('A seleção está fora do áudio desta faixa.');
+        return;
+      }
+    } else {
+      range = [0, Math.min(2.0, currentBuffer.duration * 0.25)];
+    }
+    const [s, e] = range;
     applyEdit((ctx, buf) => DSP.fadeSelection(ctx, buf, Math.floor(s * sr), Math.floor(e * sr), 'in'), 'Fade In aplicado');
   });
 
   els.btnFadeOut.addEventListener('click', () => {
+    if (!currentBuffer) return;
     const sr = currentBuffer.sampleRate;
-    const [s, e] = hasSelection() ? getOrderedSelection() : [Math.max(0, currentBuffer.duration - Math.min(2.0, currentBuffer.duration * 0.25)), currentBuffer.duration];
+    let range;
+    if (hasSelection()) {
+      range = getActiveTrackLocalSelection();
+      if (!range) {
+        showToast('A seleção está fora do áudio desta faixa.');
+        return;
+      }
+    } else {
+      range = [Math.max(0, currentBuffer.duration - Math.min(2.0, currentBuffer.duration * 0.25)), currentBuffer.duration];
+    }
+    const [s, e] = range;
     applyEdit((ctx, buf) => DSP.fadeSelection(ctx, buf, Math.floor(s * sr), Math.floor(e * sr), 'out'), 'Fade Out aplicado');
   });
 
@@ -2097,8 +2161,19 @@
   });
 
   els.btnReverse.addEventListener('click', () => {
+    if (!currentBuffer) return;
     const sr = currentBuffer.sampleRate;
-    const [s, e] = hasSelection() ? getOrderedSelection() : [0, currentBuffer.duration];
+    let range;
+    if (hasSelection()) {
+      range = getActiveTrackLocalSelection();
+      if (!range) {
+        showToast('A seleção está fora do áudio desta faixa.');
+        return;
+      }
+    } else {
+      range = [0, currentBuffer.duration];
+    }
+    const [s, e] = range;
     applyEdit((ctx, buf) => DSP.reverseBuffer(ctx, buf, Math.floor(s * sr), Math.floor(e * sr)), 'Áudio invertido');
   });
 
@@ -3206,7 +3281,7 @@
     mtList.addEventListener('change', (e) => {
       const offIdx = e.target.getAttribute('data-mt-offset');
       if (offIdx !== null) {
-        const v = Math.max(0, Math.min(120, parseFloat(e.target.value) || 0));
+        const v = Math.max(0, Math.min(3600, parseFloat(e.target.value) || 0));
         trackSlots[parseInt(offIdx, 10)].offsetSec = Number(v.toFixed(3));
         renderMultitrackUI();
         return;
@@ -3219,6 +3294,21 @@
         loadAudioFileToSlot(f, idx);
       }
     });
+  }
+
+  // Platform visibility: YouTube-to-Audio is Desktop Windows (Electron) only
+  const isDesktopElectron = !!(window.SonicForgeDesktop || (window.process && window.process.versions && window.process.versions.electron) || /Electron/i.test(navigator.userAgent || ''));
+  if (!isDesktopElectron) {
+    document.getElementById('batchBtnYoutube')?.classList.add('hidden');
+    document.getElementById('btnDrawerConvYoutube')?.classList.add('hidden');
+  }
+  // Smartphones: avoid stuck "split" (Lado a Lado) DJ layout
+  if (window.innerWidth <= 900) {
+    try {
+      if (localStorage.getItem('sonicforge_dj_layout_v1') === 'split') {
+        localStorage.setItem('sonicforge_dj_layout_v1', 'classic');
+      }
+    } catch (_) {}
   }
 
   restoreEditorSession();
