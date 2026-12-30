@@ -1,4 +1,4 @@
-/* SonicForge PRO 3.1 - (c) 2026 Flavio Lopes (Braganca). Todos os direitos reservados.
+/* SonicForge PRO 3.1 - (c) 2026 Sonic Forge. Todos os direitos reservados.
    Modo Orientador Completo: Player Simples, Master Rack EQ, Mesa Pro, DJ PRO, Editor Multifaixa & Conversor */
 window.SonicForgeTour = (function () {
   'use strict';

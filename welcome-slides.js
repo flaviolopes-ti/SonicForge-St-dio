@@ -1,4 +1,4 @@
-/* SonicForge PRO 3.1 - (c) 2026 Flavio Lopes (Braganca). Todos os direitos reservados.
+/* SonicForge PRO 3.1 - (c) 2026 Sonic Forge. Todos os direitos reservados.
    Apresentação Inicial (5 slides com swipe lateral, Desktop/PWA/APK/AAB) */
 window.SonicForgeWelcomeSlides = (function () {
   'use strict';

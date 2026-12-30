@@ -1,7 +1,7 @@
 {
-  "name": "SonicForge PRO 3.1 — Bragança",
+  "name": "SonicForge PRO 3.1 — Sonic Forge",
   "short_name": "SonicForge",
-  "description": "Player, Master Rack EQ, Editor e Conversor de Áudio Profissional Offline — Por Flávio Lopes (Bragança)",
+  "description": "Player, Master Rack EQ, Editor e Conversor de Áudio Profissional Offline — Por Sonic Forge",
   "start_url": "./studio.html",
   "scope": "./",
   "display": "standalone",
