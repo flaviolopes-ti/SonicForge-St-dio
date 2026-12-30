@@ -504,6 +504,7 @@ window.SonicForgeTour = (function () {
     setTimeout(() => {
       try {
         if (localStorage.getItem(STORAGE_KEY) === '1') return;
+        if (window.SonicForgeWelcomeSlides && (window.SonicForgeWelcomeSlides.isOpen() || window.SonicForgeWelcomeSlides.shouldShowAuto())) return;
       } catch (_) {}
       openMenu();
     }, 900);
