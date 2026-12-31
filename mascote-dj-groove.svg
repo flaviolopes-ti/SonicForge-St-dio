@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Mascote Animado SonicForge PRO - DJ Groove">
+  <defs>
+    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#35314d"/>
+      <stop offset="48%" stop-color="#1b1929"/>
+      <stop offset="100%" stop-color="#0f0e17"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#3f3a5c"/>
+      <stop offset="45%" stop-color="#1d1b2b"/>
+      <stop offset="100%" stop-color="#100f18"/>
+    </linearGradient>
+    <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#121322"/>
+      <stop offset="55%" stop-color="#06060b"/>
+      <stop offset="100%" stop-color="#140c26"/>
+    </linearGradient>
+    <linearGradient id="visorGlare" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="neonArc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="eyeLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="eyeRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d8b4fe"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+    <linearGradient id="cyanCup" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="pinkCup" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f9a8d4"/>
+      <stop offset="55%" stop-color="#ec4899"/>
+      <stop offset="100%" stop-color="#be185d"/>
+    </linearGradient>
+    <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.58"/>
+      <stop offset="58%" stop-color="#ec4899" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0e0e13" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientHalo" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0e0e13" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowStrong" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.48"/>
+    </filter>
+    <style>
+      .sf-float {
+        animation: sfFloat 2.8s ease-in-out infinite;
+        transform-origin: 256px 260px;
+      }
+      .sf-head-groove {
+        animation: sfGroove 1.4s ease-in-out infinite;
+        transform-origin: 256px 248px;
+      }
+      .sf-ring-pulse {
+        animation: sfRing 2.8s ease-in-out infinite;
+        transform-origin: 256px 446px;
+      }
+      .sf-halo-pulse {
+        animation: sfHalo 3.2s ease-in-out infinite;
+        transform-origin: 256px 240px;
+      }
+      .sf-arm-wave {
+        animation: sfWave 2.4s ease-in-out infinite;
+        transform-origin: 176px 294px;
+      }
+      .sf-arm-dj {
+        animation: sfDj 1.4s ease-in-out infinite;
+        transform-origin: 336px 292px;
+      }
+      .sf-eye {
+        animation: sfBlink 4.2s ease-in-out infinite;
+        transform-origin: 256px 206px;
+      }
+      .sf-eq {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: sfEq 0.72s ease-in-out infinite alternate;
+      }
+      .sf-eq.b1 { animation-delay: 0.00s; }
+      .sf-eq.b2 { animation-delay: 0.14s; }
+      .sf-eq.b3 { animation-delay: 0.28s; }
+      .sf-eq.b4 { animation-delay: 0.09s; }
+      .sf-eq.b5 { animation-delay: 0.22s; }
+      .sf-eq.b6 { animation-delay: 0.35s; }
+      .sf-eq.b7 { animation-delay: 0.18s; }
+      .sf-spark {
+        animation: sfSpark 3.4s ease-in-out infinite;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .sf-spark.s2 { animation-delay: 0.8s; }
+      .sf-spark.s3 { animation-delay: 1.6s; }
+      .sf-spark.s4 { animation-delay: 2.2s; }
+      .sf-arc-shimmer {
+        animation: sfArc 2.2s ease-in-out infinite alternate;
+      }
+
+      @keyframes sfFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-13px); }
+      }
+      @keyframes sfGroove {
+        0%, 100% { transform: rotate(-2.2deg) translateY(0px); }
+        50% { transform: rotate(2.2deg) translateY(-3px); }
+      }
+      @keyframes sfRing {
+        0%, 100% { transform: scale(1); opacity: 0.88; }
+        50% { transform: scale(0.84); opacity: 0.5; }
+      }
+      @keyframes sfHalo {
+        0%, 100% { transform: scale(1); opacity: 0.85; }
+        50% { transform: scale(1.08); opacity: 1; }
+      }
+      @keyframes sfWave {
+        0%, 100% { transform: rotate(0deg); }
+        35% { transform: rotate(-14deg); }
+        65% { transform: rotate(8deg); }
+      }
+      @keyframes sfDj {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(-6deg); }
+      }
+      @keyframes sfBlink {
+        0%, 42%, 46%, 92%, 96%, 100% { transform: scaleY(1); }
+        44%, 94% { transform: scaleY(0.12); }
+      }
+      @keyframes sfEq {
+        0% { transform: scaleY(0.32); opacity: 0.72; }
+        100% { transform: scaleY(1.25); opacity: 1; }
+      }
+      @keyframes sfSpark {
+        0%, 100% { transform: translateY(0) scale(0.85); opacity: 0.45; }
+        50% { transform: translateY(-12px) scale(1.2); opacity: 1; }
+      }
+      @keyframes sfArc {
+        0% { opacity: 0.82; }
+        100% { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <!-- Halo astral de fundo -->
+  <circle class="sf-halo-pulse" cx="256" cy="240" r="210" fill="url(#ambientHalo)"/>
+
+  <!-- Partículas / notas neon flutuantes -->
+  <g filter="url(#glowSoft)">
+    <circle class="sf-spark s1" cx="92" cy="148" r="4.5" fill="#38bdf8"/>
+    <circle class="sf-spark s2" cx="422" cy="134" r="5" fill="#ec4899"/>
+    <circle class="sf-spark s3" cx="408" cy="296" r="3.5" fill="#a855f7"/>
+    <circle class="sf-spark s4" cx="108" cy="336" r="4" fill="#38bdf8"/>
+    <path class="sf-spark s2" d="M438 198 L442 208 L452 212 L442 216 L438 226 L434 216 L424 212 L434 208 Z" fill="#f472b6"/>
+    <path class="sf-spark s1" d="M74 240 L77 248 L85 251 L77 254 L74 262 L71 254 L63 251 L71 248 Z" fill="#38bdf8"/>
+  </g>
+
+  <!-- Anel luminoso no chão (sincronizado com a flutuação) -->
+  <g class="sf-ring-pulse">
+    <ellipse cx="256" cy="446" rx="116" ry="22" fill="url(#floorGlow)"/>
+    <ellipse cx="256" cy="446" rx="82" ry="12" fill="none" stroke="url(#neonArc)" stroke-width="3.5" filter="url(#glowSoft)"/>
+  </g>
+
+  <!-- Personagem Principal (flutuando) -->
+  <g class="sf-float" filter="url(#dropShadow)">
+    <!-- Pernas / propulsores -->
+    <g>
+      <rect x="206" y="376" width="38" height="44" rx="18" fill="url(#bodyGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+      <ellipse cx="225" cy="414" rx="11" ry="4" fill="#38bdf8" filter="url(#glowSoft)"/>
+      <rect x="268" y="376" width="38" height="44" rx="18" fill="url(#bodyGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+      <ellipse cx="287" cy="414" rx="11" ry="4" fill="#ec4899" filter="url(#glowSoft)"/>
+    </g>
+
+    <!-- Braço esquerdo (acenando) -->
+    <g class="sf-arm-wave">
+      <path d="M192 292 C164 294, 146 314, 134 334" fill="none" stroke="#252238" stroke-width="22" stroke-linecap="round"/>
+      <path d="M192 292 C164 294, 146 314, 134 334" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="130" cy="336" r="14" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="2" filter="url(#glowSoft)"/>
+    </g>
+
+    <!-- Braço direito (mão no fone em pose DJ) -->
+    <g class="sf-arm-dj">
+      <path d="M320 292 C352 296, 372 276, 368 242" fill="none" stroke="#252238" stroke-width="22" stroke-linecap="round"/>
+      <path d="M320 292 C352 296, 372 276, 368 242" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="368" cy="238" r="13" fill="url(#bodyGrad)" stroke="#ec4899" stroke-width="2" filter="url(#glowSoft)"/>
+    </g>
+
+    <!-- Tronco -->
+    <rect x="190" y="274" width="132" height="114" rx="48" fill="url(#bodyGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="2.5"/>
+    <path d="M210 356 Q256 376 302 356" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Emblema Equalizador no peito -->
+    <g filter="url(#glowSoft)">
+      <rect class="sf-eq b1" x="226" y="320" width="6" height="18" rx="3" fill="#38bdf8"/>
+      <rect class="sf-eq b2" x="236" y="310" width="6" height="36" rx="3" fill="#50b4fa"/>
+      <rect class="sf-eq b3" x="246" y="316" width="6" height="24" rx="3" fill="#7c7ff8"/>
+      <rect class="sf-eq b4" x="256" y="304" width="6" height="46" rx="3" fill="#a855f7"/>
+      <rect class="sf-eq b5" x="266" y="314" width="6" height="28" rx="3" fill="#c853d2"/>
+      <rect class="sf-eq b6" x="276" y="309" width="6" height="38" rx="3" fill="#ec4899"/>
+      <rect class="sf-eq b7" x="286" y="321" width="6" height="16" rx="3" fill="#f472b6"/>
+    </g>
+
+    <!-- Cabeça + Fones (com leve groove musical) -->
+    <g class="sf-head-groove">
+      <!-- Arco dos fones -->
+      <path class="sf-arc-shimmer" d="M138 206 C138 98, 374 98, 374 206" fill="none" stroke="#181624" stroke-width="32" stroke-linecap="round"/>
+      <path class="sf-arc-shimmer" d="M140 206 C140 100, 372 100, 372 206" fill="none" stroke="url(#neonArc)" stroke-width="10" stroke-linecap="round" filter="url(#glowStrong)"/>
+
+      <!-- Conchas dos fones -->
+      <g filter="url(#glowSoft)">
+        <rect x="120" y="168" width="38" height="84" rx="19" fill="url(#cyanCup)"/>
+        <rect x="114" y="182" width="12" height="56" rx="6" fill="#0f172a"/>
+        <rect x="354" y="168" width="38" height="84" rx="19" fill="url(#pinkCup)"/>
+        <rect x="386" y="182" width="12" height="56" rx="6" fill="#0f172a"/>
+      </g>
+
+      <!-- Capacete / Cabeça -->
+      <rect x="150" y="122" width="212" height="162" rx="74" fill="url(#headGrad)" stroke="rgba(255,255,255,0.16)" stroke-width="2.5"/>
+
+      <!-- Visor preto espelhado -->
+      <rect x="168" y="142" width="176" height="124" rx="52" fill="url(#visorGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+      <path d="M196 150 H316 C326 150 334 158 334 168 C292 178 228 190 176 218 C176 168 184 150 196 150 Z" fill="url(#visorGlare)"/>
+
+      <!-- Olhos sorridentes com piscada periódica -->
+      <g class="sf-eye" filter="url(#glowSoft)">
+        <path d="M202 208 C202 184, 240 184, 240 208 Z" fill="url(#eyeLeft)"/>
+        <path d="M272 208 C272 184, 310 184, 310 208 Z" fill="url(#eyeRight)"/>
+      </g>
+
+      <!-- Sorriso em onda equalizadora -->
+      <g filter="url(#glowSoft)">
+        <rect class="sf-eq b1" x="224" y="232" width="4" height="8" rx="2" fill="#38bdf8"/>
+        <rect class="sf-eq b3" x="232" y="226" width="4" height="20" rx="2" fill="#50b4fa"/>
+        <rect class="sf-eq b5" x="240" y="231" width="4" height="10" rx="2" fill="#7c7ff8"/>
+        <rect class="sf-eq b2" x="248" y="229" width="4" height="14" rx="2" fill="#a855f7"/>
+        <rect class="sf-eq b4" x="256" y="232" width="4" height="8" rx="2" fill="#c084fc"/>
+        <rect class="sf-eq b6" x="264" y="228" width="4" height="16" rx="2" fill="#d946ef"/>
+        <rect class="sf-eq b7" x="272" y="225" width="4" height="22" rx="2" fill="#ec4899"/>
+        <rect class="sf-eq b1" x="280" y="232" width="4" height="8" rx="2" fill="#f472b6"/>
+      </g>
+    </g>
+  </g>
+</svg>
